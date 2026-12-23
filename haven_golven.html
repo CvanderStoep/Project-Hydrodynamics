@@ -70,6 +70,7 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 //   lijn:   muur van 3 cellen dik langs een reeks punten (voor ronde vormen)
 //   kust:   echte kustlijn, land ligt erachter (grote y); hoofden: veelhoeken van havenhoofden
 //   land:   veelhoeken van land, geknipt op het zichtbare deel; oever: demping in de 6 cellen langs de kant
+//   pier:   veelhoeken van massieve pieren; steiger: lijnen of vlakken op palen, alleen getekend: golven lopen eronderdoor
 //   bassin: veelhoek rond het water dat bij de haven hoort
 const recht = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 const bak = (x0, x1, y0, y1, m, o) => [                  // rechthoekige havenkom, opening onder met midden m
@@ -83,6 +84,9 @@ const SCH_HOOFDEN = [[-266,-738,-283,-743,-290,-739,-298,-730,-331,-624,-334,-60
 const NYD_LAND = [[-778,355,-770,330,-778,328,-778,300,-755,310,-747,303,-725,273,-727,263,-718,251,-718,241,-710,231,-701,232,-694,225,-694,217,-688,210,-678,208,-669,200,-639,190,-582,189,-533,183,-469,193,-450,185,-431,190,-352,168,-287,161,-249,162,-239,172,-231,175,-185,173,-177,169,-89,172,-46,187,-34,185,-19,199,-16,214,-21,214,-31,233,-39,237,-31,245,-33,248,-44,241,-48,243,-48,251,-56,255,-38,316,-22,348,-25,357,-78,363,-106,350,-222,337,-226,329,-239,328,-257,320,-326,329,-353,352,-363,383,-368,409,-346,520,-339,519,-336,540,-331,538,-330,546,-336,548,-328,578,-333,580,-281,616,-229,723,-224,734,-225,747,-231,762,-247,772,-249,778,-778,778],
   [79,778,107,730,125,709,125,705,117,694,120,688,177,670,182,664,209,651,224,628,223,622,240,606,242,598,237,595,255,568,253,551,245,547,259,528,257,518,263,499,260,498,267,480,260,461,263,460,262,454,255,455,270,436,275,439,297,379,314,368,332,306,309,299,303,319,299,317,324,240,330,189,320,112,309,109,314,52,310,-5,305,-31,300,-38,272,-58,264,-58,259,-68,269,-77,275,-76,291,-88,303,-102,323,-153,326,-171,320,-172,320,-175,324,-174,326,-178,333,-241,324,-311,323,-362,315,-395,295,-427,290,-448,266,-482,256,-490,250,-507,252,-516,257,-517,255,-511,258,-499,268,-488,274,-485,277,-492,280,-490,277,-478,300,-469,313,-484,300,-492,289,-511,281,-516,280,-522,286,-524,300,-520,315,-506,335,-501,347,-485,369,-487,401,-495,406,-486,430,-482,454,-489,479,-503,511,-531,550,-581,557,-576,576,-601,620,-693,648,-778,778,-778,778,778],
   [-398,-778,-378,-768,-374,-761,-379,-753,-364,-738,-361,-723,-352,-723,-356,-713,-350,-703,-344,-704,-348,-686,-346,-682,-333,-687,-328,-685,-331,-677,-341,-672,-326,-642,-335,-635,-334,-627,-326,-624,-329,-616,-321,-592,-309,-592,-299,-575,-304,-569,-312,-568,-312,-563,-298,-562,-300,-553,-290,-547,-294,-534,-298,-533,-289,-520,-302,-506,-344,-498,-402,-505,-420,-512,-426,-510,-436,-517,-463,-493,-449,-480,-454,-475,-463,-487,-479,-451,-505,-418,-503,-406,-507,-390,-517,-383,-533,-383,-600,-393,-636,-406,-642,-412,-658,-438,-660,-461,-666,-462,-672,-479,-675,-502,-675,-548,-671,-553,-675,-582,-669,-587,-668,-604,-664,-610,-664,-629,-655,-645,-653,-660,-645,-669,-639,-671,-640,-681,-607,-748,-590,-757,-579,-747,-570,-747,-551,-778]];
+// Grote pier (massief) en steigers (op palen). Een steiger is een lijn, of een vlak als begin en eind gelijk zijn.
+const NYD_PIER = [[310.2,85.2,303.1,85.6,304.4,109.3,227.8,113.5,228.1,119.1,266.1,117.1,268,151.9,273.6,151.6,271.6,114.5,311.7,112.3,310.2,85.2]];
+const NYD_STEIGERS = [[130.8,683.5,126.8,672.1,101.4,607.2], [299.9,317.6,288.2,351.8], [260.8,495.5,227.1,489.1], [206.2,533.3,240,542,246.7,543.7], [638.1,-750.5,627.3,-753,627,-751.9,637.9,-749.4,638.1,-750.5], [300.3,-394.3,315,-395.4], [237.5,594.1,232.3,591.9,224.2,588.4], [217,635.7,208.2,631.5,197.7,626.1], [-223.7,714.2,-224.7,711.9,-232.1,715.7,-231.1,717.7,-223.7,714.2], [-216,743.7,-215.8,741.6,-224.7,741.2,-224.9,743.1,-216,743.7], [-345.7,493,-352.4,494.1,-352.2,495.3,-345.5,494.3,-345.7,493.0], [-330.9,524.3,-332,524.2,-332.1,538.5,-331.2,538.3,-330.9,524.3], [310.4,-497.2,317.1,-507.8,330.8,-525.6,325.6,-529.6,321.8,-524.7,325,-522.2,298.2,-518.9,310.4,-497.2], [546.2,-585.2,544.6,-583.5,548.5,-579.7,550.1,-581.3,546.2,-585.2], [650.9,-746.1,637.8,-748.9,637.9,-749.4,638.1,-750.5,638.3,-751,640.2,-750.5,651.2,-747.6,650.9,-746.1], [312.5,-0.6,304,0,303.9,-0.8,312.5,-1.4,312.5,-0.6], [88.7,764.4,77.2,755.4,28.5,719.7]];
 const HAVENS = {
   vierkant: {naam: 'Vierkante haven', maat: '370 × 310 m', o: 10, max: 40,
     vorm: o => ({blok: bak(20, 100, 40, 108, 60, o), bassin: recht(22.5, 96.5, 42.5, 104.5)})},
@@ -121,7 +125,7 @@ const HAVENS = {
     bron: 'Contouren: © OpenStreetMap-bijdragers',
     vorm: () => {
       const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 59.5, l[2 * i + 1] / 5 + 59.5]);
-      return {blok: [], land: NYD_LAND.map(cel), oever: .06, bassin: cel([-450, 330, 450, 330, 450, 777, -450, 777])};
+      return {blok: [], land: NYD_LAND.map(cel), pier: NYD_PIER.map(cel), steiger: NYD_STEIGERS.map(cel), oever: .06, bassin: cel([-450, 330, 450, 330, 450, 777, -450, 777])};
     }},
 };
 // Rijen van een veelhoek: per y de x-waarden waar de rand gekruist wordt
@@ -156,7 +160,8 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
     const v = HAVENS[h.soort].vorm(breedte), schuif = p => [p[0] + rand, p[1] + rand];
     h.vorm = {blok: v.blok.map(([a, b, c, d, wat]) => [Math.max(a + rand, 0), Math.min(b + rand, N), Math.max(c + rand, 0), Math.min(d + rand, N), wat]),
       lijn: (v.lijn || []).map(l => l.map(schuif)), bassin: v.bassin.map(schuif),
-      kust: v.kust && v.kust.map(schuif), hoofden: (v.hoofden || []).map(l => l.map(schuif)), land: (v.land || []).map(l => l.map(schuif))};
+      kust: v.kust && v.kust.map(schuif), hoofden: (v.hoofden || []).map(l => l.map(schuif)), land: (v.land || []).map(l => l.map(schuif)),
+      pier: (v.pier || []).map(l => l.map(schuif)), steiger: (v.steiger || []).map(l => l.map(schuif))};
     h.water.fill(1);
     for (const [a, b, c, d] of h.vorm.blok) for (let y = c; y < d; y++) for (let x = a; x < b; x++) h.water[y * N + x] = 0;
     for (const l of h.vorm.lijn) for (let i = 1; i < l.length; i++) {
@@ -175,7 +180,7 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
       }
     }
     const lo = SPONGE + 1, hi = N - SPONGE - 2, klem = q => Math.min(Math.max(q, lo), hi);
-    for (const q of h.vorm.land) for (let y = 0; y < N; y++) {   // buiten beeld loopt het land recht door
+    for (const q of [...h.vorm.land, ...h.vorm.pier]) for (let y = 0; y < N; y++) {   // buiten beeld loopt het land recht door
       const s = kruisingen(q, klem(y));
       for (let i = 0; i + 1 < s.length; i += 2) for (let x = 0; x < N; x++) if (klem(x) >= s[i] && klem(x) <= s[i + 1]) h.water[y * N + x] = 0;
     }
@@ -338,7 +343,7 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
 
   const vaoW = gl.createVertexArray(), bufI = gl.createBuffer(); let aantalW = 0, muurrand = [];
   gl.bindVertexArray(vaoW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufI);
-  const vaoM = gl.createVertexArray(), bufM = gl.createBuffer(); let aantalM = 0, aantalL = 0;
+  const vaoM = gl.createVertexArray(), bufM = gl.createBuffer(); let aantalM = 0, aantalL = 0, aantalH = 0;
   gl.bindVertexArray(vaoM); gl.bindBuffer(gl.ARRAY_BUFFER, bufM);
   for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
 
@@ -375,7 +380,7 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
       if (b.length) muurrand.push([k, b]);
     }
     // muren als blokken, dieper dan in Python, zodat golfdalen de onderkant niet blootleggen
-    const zo = -1.6 * MUUR, muren = [], land = [];
+    const zo = -1.6 * MUUR, muren = [], land = [], hout = [];
     const vlak = (d, p, n) => { for (const i of [0, 1, 2, 0, 2, 3]) d.push(...p[i], ...(n.length === 4 ? n[i] : n)); };
     const kader = [lo, hi, lo, hi];
     for (const [x0, x1, y0, y1, wat] of vorm.blok) {
@@ -387,13 +392,13 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
       vlak(d, [[a,c,zo],[b,c,zo],[b,c,t],[a,c,t]], [0, -1, 0]); vlak(d, [[a,e,zo],[b,e,zo],[b,e,t],[a,e,t]], [0, 1, 0]);
       vlak(d, [[a,c,zo],[a,e,zo],[a,e,t],[a,c,t]], [-1, 0, 0]); vlak(d, [[b,c,zo],[b,e,zo],[b,e,t],[b,c,t]], [1, 0, 0]);
     }
-    const veelhoek = (d, p, top, zijkant = () => d) => {                     // willekeurige vorm: bovenkant in driehoeken plus zijkanten
+    const veelhoek = (d, p, top, zijkant = () => d, onder = zo) => {                     // willekeurige vorm: bovenkant in driehoeken plus zijkanten
       let opp = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; opp += a[0] * b[1] - b[0] * a[1]; });
       if (opp < 0) p = p.slice().reverse();
       for (const [a, b, c] of driehoeken(p)) for (const q of [a, b, c]) d.push(q[0], q[1], top, 0, 0, 1);
       p.forEach((a, i) => {
         const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (L > 1e-9) vlak(zijkant(a, b), [[...a, zo], [...b, zo], [...b, top], [...a, top]], [(b[1] - a[1]) / L, (a[0] - b[0]) / L, 0]);
+        if (L > 1e-9) vlak(zijkant(a, b), [[...a, onder], [...b, onder], [...b, top], [...a, top]], [(b[1] - a[1]) / L, (a[0] - b[0]) / L, 0]);
       });
     };
     if (vorm.kust) {
@@ -407,6 +412,23 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
       for (const p of vorm.hoofden) veelhoek(muren, p, MUUR);
     }
     for (const p of vorm.land) veelhoek(land, p, MUUR - .5);
+    for (const p of vorm.pier) veelhoek(muren, p, MUUR - .3);
+    const dek = MUUR - .4, balk = (d, a, b, breed, z0, z1) => {   // rechte balk van a naar b
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), rx = (b[0] - a[0]) / L, ry = (b[1] - a[1]) / L, w = breed / 2;
+      const q = [[a[0] + w * ry, a[1] - w * rx], [b[0] + w * ry, b[1] - w * rx], [b[0] - w * ry, b[1] + w * rx], [a[0] - w * ry, a[1] + w * rx]];
+      vlak(d, q.map(p => [...p, z1]), [0, 0, 1]);
+      [[ry, -rx], [rx, ry], [-ry, rx], [-rx, -ry]].forEach((n, i) => { const e = q[i], f = q[(i + 1) % 4]; vlak(d, [[...e, z0], [...f, z0], [...f, z1], [...e, z1]], [...n, 0]); });
+    };
+    const paal = p => balk(hout, [p[0] - .15, p[1]], [p[0] + .15, p[1]], .3, zo, dek - .5);
+    for (const p of vorm.steiger) {
+      const m = p.length - 1;
+      if (p[0][0] === p[m][0] && p[0][1] === p[m][1]) { veelhoek(hout, p.slice(0, m), dek, () => hout, dek - .8); p.slice(0, m).forEach(paal); continue; }
+      for (let i = 1; i <= m; i++) {
+        const a = p[i - 1], b = p[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+        balk(hout, a, b, .7, dek - .8, dek);              // 3,5 m breed, om de 10 m een paal
+        for (let j = i > 1 ? 1 : 0; j <= n; j++) paal([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+      }
+    }
     for (const l of vorm.lijn) {                          // gebogen muur: strook van 3 cellen breed
       const m = l.length - 1, p = l.map((q, i) => {
         const v = l[Math.max(i - 1, 0)], w = l[Math.min(i + 1, m)], L = Math.hypot(w[0] - v[0], w[1] - v[1]);
@@ -423,7 +445,7 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
       for (const [q, n] of [[p[0], min(p[0].r)], [p[m], p[m].r]]) vlak(muren, [h(q, -1, zo), h(q, 1, zo), h(q, 1, MUUR), h(q, -1, MUUR)], n);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, bufM);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(muren.concat(land)), gl.DYNAMIC_DRAW); aantalM = muren.length / 6; aantalL = land.length / 6;
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(muren.concat(land, hout)), gl.DYNAMIC_DRAW); aantalM = muren.length / 6; aantalL = land.length / 6; aantalH = hout.length / 6;
   };
 
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -454,6 +476,7 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
     gl.bindVertexArray(vaoM);
     gl.uniform3f(muur.u('verf'), .62, .62, .62); gl.drawArrays(gl.TRIANGLES, 0, aantalM);
     gl.uniform3f(muur.u('verf'), .80, .72, .54); gl.drawArrays(gl.TRIANGLES, aantalM, aantalL);
+    gl.uniform3f(muur.u('verf'), .56, .36, .20); gl.drawArrays(gl.TRIANGLES, aantalM + aantalL, aantalH);
   };
 }
 
