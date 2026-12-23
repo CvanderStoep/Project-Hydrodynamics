@@ -23,6 +23,9 @@ header p{margin:0;color:var(--soft);font-variant-numeric:tabular-nums}
 #noord svg{display:block;width:100%;height:100%;overflow:visible}
 #noord ellipse{fill:var(--bg);fill-opacity:.8;stroke:var(--line);stroke-width:1.5}#noord .pijl{fill:var(--water)}#noord .staart{fill:var(--soft);opacity:.55}
 #noord text{font-size:16px;font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+#golfpijl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#golfpijl path{fill:#ff8a1f;stroke:#fff;stroke-width:2.5;stroke-linejoin:round;paint-order:stroke}
+#golfpijl .greep{pointer-events:all;touch-action:none;cursor:grab;fill:transparent;stroke:transparent;stroke-width:28}#golfpijl .greep:active{cursor:grabbing}
 #fout{position:absolute;inset:40% 24px auto;margin:0}
 aside{border-left:1px solid var(--line);padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
 .knoppen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -49,6 +52,7 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 <main id="beeld">
 <canvas id="doek" aria-label="3D-weergave van de golven in de haven"></canvas>
 <header><h1>Golven in een haven</h1><p id="tijd"></p><p id="maten"></p><p id="top"></p></header>
+<svg id="golfpijl" aria-hidden="true"><path/><path class="greep"/></svg>
 <button id="noord" hidden aria-label="Noorden boven zetten" title="Noorden boven zetten"><svg viewBox="-50 -50 100 100" aria-hidden="true">
 <ellipse rx="34"/><g><path class="staart" d="M0 32L-12 0H12z"/><path class="pijl" d="M0 -32L12 0H-12z"/></g><text>N</text></svg></button>
 <p id="fout" hidden>Deze browser ondersteunt geen WebGL 2, en dat is nodig voor de 3D-weergave.</p>
@@ -61,9 +65,10 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 </div>
 <div class="regel"><label for="lengte">Golflengte</label><output id="lengte-uit"></output><input type="range" id="lengte" min="40" max="240" step="5" value="140"></div>
 <div class="regel"><label for="hoogte">Golfhoogte op zee</label><output id="hoogte-uit"></output><input type="range" id="hoogte" min="0" max="3" step="0.1" value="1.5"></div>
+<div class="regel"><label for="richting">Richting</label><output id="richting-uit"></output><input type="range" id="richting" min="-60" max="60" step="5" value="0"></div>
 <div class="regel"><label for="breedte">Havenopening</label><output id="breedte-uit"></output><input type="range" id="breedte" min="10" max="200" step="10" value="50"></div>
 <div class="regel"><label for="tempo">Snelheid</label><output id="tempo-uit"></output><input type="range" id="tempo" min="1" max="32" step="1" value="8"></div>
-<p class="tip">Sleep om te draaien, scrol of knijp om te zoomen, tik op het water voor een extra golf.<span id="noordtip" hidden> Tik op de pijl om het noorden boven te zetten.</span></p>
+<p class="tip">Sleep om te draaien, scrol of knijp om te zoomen, tik op het water voor een extra golf. Versleep de oranje pijl om de golfrichting te veranderen.<span id="noordtip" hidden> Tik op de noordpijl om het noorden boven te zetten.</span></p>
 <p class="tip"><a href="https://cvanderstoep.github.io/Project-Hydrodynamics/uitleg.html">De wiskunde achter de golven</a></p>
 <p class="tip" id="bron" hidden><a href="https://www.openstreetmap.org/copyright"></a></p>
 </aside>
@@ -217,10 +222,25 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
       let y = 0; while (y < N && h.water[y * N + x]) y++;     // eerste land vanuit zee: strand, golven lopen daar dood
       for (let i = 1; i <= 16 && y - i >= 0; i++) demping[(y - i) * N + x] += 0.35 * (1 - i / 17) ** 2;
     }
+    nieuweBronnen();
   };
+  // Schuine golven: de lijnbron onderaan krijgt per cel een eigen fase, en aan de kant waar de golven
+  // vandaan komen loopt de bron door langs de zijrand (tot aan de kust). hoek in radialen, 0 = recht.
+  const maakBron = hoek => {
+    const idx = [], c = [], s = [], k0 = omega() / C, sn = Math.sin(hoek), cs = Math.cos(hoek), mid = (N - 1) / 2;
+    const zet = (x, y, sterkte) => { const f = k0 * (sn * (x - mid) + cs * (y - SRC_Y)); idx.push(y * N + x); c.push(sterkte * Math.cos(f)); s.push(sterkte * Math.sin(f)); };
+    const X = hoek > 0 ? SRC_Y : N - 1 - SRC_Y;
+    for (let x = 0; x < N; x++) if (h.water[SRC_Y * N + x] && (hoek > 0 ? x >= X : hoek < 0 ? x <= X : true)) zet(x, SRC_Y, cs);
+    if (hoek) for (let y = SRC_Y + 1; y < N && h.water[y * N + X]; y++) zet(X, y, Math.abs(sn));
+    return {hoek, idx, c, s};
+  };
+  let bronnen = [], meng = 0;                            // [huidige, volgende]: een nieuwe richting vloeit in één golfperiode over
+  h.richting = 0;
+  h.zetRichting = hoek => { h.richting = hoek; if (!h.t) bronnen = [maakBron(hoek)]; };
+  const nieuweBronnen = () => { bronnen = bronnen.length ? bronnen.map(b => maakBron(b.hoek)) : [maakBron(h.richting)]; };
   h.zetHaven = (soort, breedte) => { h.soort = soort; h.reset(); h.zetOpening(breedte); };
   h.zetGolflengte = L => {                               // fase bijstellen zodat de bron niet verspringt
-    const oud = omega(); h.golflengte = L; h.fase += (oud - omega()) * h.t;
+    const oud = omega(); h.golflengte = L; h.fase += (oud - omega()) * h.t; nieuweBronnen();
   };
   // Bronsterkte voor een inkomende vlakke golf met amplitude a bij de havenmond. Een lijnbron
   // zendt amplitude/(2·omega) uit; onderweg gaat er iets verloren aan de lichte wrijving (0.003).
@@ -239,8 +259,18 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
       }
     }
     const aanloop = Math.min(1, h.t / (4 * Math.PI / om));   // bron loopt rustig op
-    const bron = h.amplitude * aanloop * Math.sin(om * h.t + h.fase) * 0.25 * SPEED ** 2;
-    for (let x = 0; x < N; x++) if (w[SRC_Y * N + x]) nieuw[SRC_Y * N + x] += bron;
+    const kracht = h.amplitude * aanloop, sint = Math.sin(om * h.t + h.fase), cost = Math.cos(om * h.t + h.fase);
+    if (bronnen.length < 2 && bronnen[0].hoek !== h.richting) { bronnen.push(maakBron(h.richting)); meng = 0; }
+    bronnen.forEach((b, i) => {
+      if (!b.hoek && bronnen.length < 2) {                // recht: precies als in Python
+        const bron = kracht * sint * 0.25 * SPEED ** 2;
+        for (const k of b.idx) nieuw[k] += bron;
+        return;
+      }
+      const a = kracht * 0.25 * SPEED ** 2 * (bronnen.length < 2 ? 1 : i ? meng : 1 - meng);
+      for (let j = 0; j < b.idx.length; j++) nieuw[b.idx[j]] += a * (sint * b.c[j] - cost * b.s[j]);
+    });
+    if (bronnen.length > 1 && (meng += DT * om / (2 * Math.PI)) >= 1) bronnen.shift();
     [vorig, h.u, nieuw] = [u, nieuw, vorig];
     h.t += DT;
   };
@@ -251,7 +281,7 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
       if (h.water[k] && d < 12) { const v = top * (1 - d) * Math.exp(-d); h.u[k] += v; vorig[k] += v; }
     }
   };
-  h.reset = () => { h.u.fill(0); vorig.fill(0); h.t = 0; h.fase = 0; };
+  h.reset = () => { h.u.fill(0); vorig.fill(0); h.t = 0; h.fase = 0; bronnen = []; nieuweBronnen(); };
   h.zetOpening(10);
   return h;
 }
@@ -276,6 +306,12 @@ const nl = (v, d) => v.toLocaleString('nl-NL', {minimumFractionDigits: d, maximu
 const schuif = {
   lengte: [v => { haven.zetGolflengte(v / CEL); haven.zetGolf(golf / 2); }, v => nl(v, 0) + ' m'],
   hoogte: [v => { golf = v; haven.zetGolf(v / 2); }, v => nl(v, 1) + ' m'],
+  richting: [v => haven.zetRichting(v * Math.PI / 180), v => {
+    const g = HAVENS[$('soort').value].noord;
+    if (g === undefined) return v ? `${Math.abs(v)}° van ${v > 0 ? 'links' : 'rechts'}` : 'recht';
+    const k = ((g + 90 + v) % 360 + 360) % 360;           // kompasrichting waar de golven vandaan komen
+    return `uit ${['N', 'NNO', 'NO', 'ONO', 'O', 'OZO', 'ZO', 'ZZO', 'Z', 'ZZW', 'ZW', 'WZW', 'W', 'WNW', 'NW', 'NNW'][Math.round(k / 22.5) % 16]}, ${nl(k, 0)}°`;
+  }],
   breedte: [v => { haven.zetOpening(v / CEL); bouwMuren(); }, v => nl(v, 0) + ' m'],
   tempo: [v => tempo = v, v => nl(v, 0) + '× echte tijd'],
 };
@@ -283,10 +319,10 @@ const schuif = {
 const kiesHaven = eigen => {
   const s = HAVENS[$('soort').value], b = $('breedte');
   if (N !== 120 + 2 * (s.rand ?? RAND)) nieuweHaven(s.rand ?? RAND);
-  b.max = s.max * CEL; if (eigen) b.value = s.o * CEL;
+  b.max = s.max * CEL; if (eigen) { b.value = s.o * CEL; $('richting').value = 0; }
   b.parentElement.hidden = !s.max;                        // een echte haven heeft een vaste opening
   haven.zetHaven($('soort').value, b.value / CEL); hoogste = 0;
-  for (const id of ['breedte', 'lengte', 'hoogte']) pas(id);
+  for (const id of ['breedte', 'lengte', 'hoogte', 'richting']) pas(id);
   $('noord').hidden = $('noordtip').hidden = s.noord === undefined;
   if (s.noord !== kaartNoord) { kaartNoord = s.noord; Object.assign(cam, beginstand()); }   // andere kaart: camera opnieuw
   $('bron').hidden = !s.bron; $('bron').firstChild.textContent = s.bron || '';
@@ -326,6 +362,18 @@ const pijl = () => {
   schijf.setAttribute('ry', 34 * plat);
   naald.setAttribute('transform', `scale(1 ${plat}) rotate(${a * 180 / Math.PI})`);
   letter.setAttribute('x', 41 * Math.sin(a)); letter.setAttribute('y', -41 * Math.cos(a) * plat);
+};
+
+// Golfpijl: ligt plat op zee en wijst in de looprichting van de golven
+const PIJL = [[-1, -5], [-1, 5], [.35, 5], [.35, 12], [1, 0], [.35, -12], [.35, -5]];   // langs de pijl (-1..1), dwars in cellen
+const golfpijl = () => {
+  const {m} = kijk(), a = $('richting').value * Math.PI / 180, rx = Math.sin(a), ry = Math.cos(a), half = (N - 2 * SPONS) / 2, g = half / 92, doek = $('doek');
+  const d = 'M' + PIJL.map(([l, w]) => {
+    const s = half * (-.8 + .17 * l), x = (N - 1) / 2 + s * rx + w * g * .55 * ry, y = (N - 1) / 2 + s * ry - w * g * .55 * rx, z = 4;
+    const p = [0, 1, 3].map(i => m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i]);
+    return `${((p[0] / p[2] + 1) / 2 * doek.clientWidth).toFixed(1)} ${((1 - p[1] / p[2]) / 2 * doek.clientHeight).toFixed(1)}`;
+  }).join('L') + 'Z';
+  for (const p of $('golfpijl').children) p.setAttribute('d', d);
 };
 
 // ------------------------------------------------------------------ WebGL
@@ -514,6 +562,27 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
 const doek = $('doek'), vingers = new Map(); let bewogen = 0, spreiding = 0;
 const zoom = f => cam.zoom = Math.min(5, Math.max(.4, cam.zoom * f));
 const afstand = () => { const [a, b] = [...vingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+// Punt op het water onder de muis: straal vanuit de camera snijden met het vlak z = 0
+const opWater = e => {
+  const k = kijk(), b = doek.getBoundingClientRect();
+  const sx = (2 * (e.clientX - b.left) / b.width - 1) / k.X, sy = (1 - 2 * (e.clientY - b.top) / b.height) / F;
+  const r = k.v.map((v, i) => v + sx * k.r[i] + sy * k.o[i]);
+  if (r[2] >= 0) return null;
+  const s = -k.oog[2] / r[2];
+  return [k.oog[0] + s * r[0], k.oog[1] + s * r[1]];
+};
+// Golfpijl verslepen: hij draait om het midden van de kaart, in stappen van 5 graden
+const greep = $('golfpijl').lastChild;
+greep.addEventListener('pointerdown', e => { e.preventDefault(); greep.setPointerCapture(e.pointerId); });
+greep.addEventListener('pointermove', e => {
+  if (!greep.hasPointerCapture(e.pointerId)) return;
+  const p = opWater(e); if (!p) return;
+  const v = Math.round(Math.atan2((N - 1) / 2 - p[0], (N - 1) / 2 - p[1]) * 36 / Math.PI) * 5;
+  if (Math.abs(v) > 120) return;                          // achter de haven langs: niet omslaan
+  const w = String(Math.max(-60, Math.min(60, v)));
+  if ($('richting').value !== w) { $('richting').value = w; pas('richting'); }
+});
+greep.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, {passive: false});
 doek.addEventListener('pointerdown', e => {
   if (!vingers.size) bewogen = 0;
   try { doek.setPointerCapture(e.pointerId); } catch {}
@@ -532,12 +601,8 @@ doek.addEventListener('pointermove', e => {
 });
 doek.addEventListener('pointerup', e => {
   if (!vingers.delete(e.pointerId) || bewogen > 5) return;
-  // tik: straal vanuit de camera snijden met het vlak z = 0
-  const k = kijk(), b = doek.getBoundingClientRect();
-  const sx = (2 * (e.clientX - b.left) / b.width - 1) / k.X, sy = (1 - 2 * (e.clientY - b.top) / b.height) / F;
-  const r = k.v.map((v, i) => v + sx * k.r[i] + sy * k.o[i]);
-  if (r[2] >= 0) return;
-  const s = -k.oog[2] / r[2], x = k.oog[0] + s * r[0], y = k.oog[1] + s * r[1];
+  const p = opWater(e); if (!p) return;
+  const [x, y] = p;
   const cel = Math.round(y) * N + Math.round(x);
   if (x > SPONS && x < N - SPONS - 1 && y > SPONS && y < N - SPONS - 1 && haven.water[cel]) haven.druppel(x, y, 1.5);
 });
@@ -585,7 +650,7 @@ const start = staat => {                                  // instellingen overle
     hoogste = haven.t ? Math.max(top, loopt ? hoogste * .995 : hoogste) : 0;
     $('tijd').textContent = `t = ${nl(haven.t * SEC, 0)} s`;
     $('top').textContent = `Hoogste golftop in de haven: ${nl(hoogste, 1)} m`;
-    teken(); pijl();
+    teken(); pijl(); golfpijl();
     requestAnimationFrame(beeld);
   });
 };
