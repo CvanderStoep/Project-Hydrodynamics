@@ -288,6 +288,7 @@ const kiesHaven = eigen => {
   haven.zetHaven($('soort').value, b.value / CEL); hoogste = 0;
   for (const id of ['breedte', 'lengte', 'hoogte']) pas(id);
   $('noord').hidden = $('noordtip').hidden = s.noord === undefined;
+  if (s.noord !== kaartNoord) { kaartNoord = s.noord; Object.assign(cam, beginstand()); }   // andere kaart: camera opnieuw
   $('bron').hidden = !s.bron; $('bron').firstChild.textContent = s.bron || '';
   $('maten').textContent = `Haven ${s.maat}, ${DIEPTE} m diep, ${s.oever || 'muren'} ${nl(MUUR / Z, 0)} m boven water. Hoogtes ${HOOG}× uitvergroot.`;
 };
@@ -297,6 +298,9 @@ const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 
 // ------------------------------------------------------------------ camera
 const START = {hoek: -42.8 * Math.PI / 180, kantel: 28.59 * Math.PI / 180, zoom: 1};
 const cam = {...START};
+// Echte havens beginnen met het noorden boven, de andere in de stand van START
+const beginstand = () => { const g = HAVENS[$('soort').value].noord; return g === undefined ? START : {...START, hoek: g * Math.PI / 180 + Math.PI}; };
+let kaartNoord;
 const min3 = (a, b) => a.map((v, i) => v - b[i]);
 const kruis = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const punt = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
@@ -546,11 +550,11 @@ for (const id in schuif) $(id).addEventListener('input', () => pas(id));
 $('soort').addEventListener('change', () => { kiesHaven(true); zetPauze(true); });
 $('pauze').onclick = () => zetPauze(!loopt);
 $('opnieuw').onclick = () => { haven.reset(); zetPauze(true); };
-$('noord').onclick = () => { cam.hoek = HAVENS[$('soort').value].noord * Math.PI / 180 + Math.PI; };
-$('camera').onclick = () => Object.assign(cam, START);
+$('noord').onclick = () => { cam.hoek = beginstand().hoek; };
+$('camera').onclick = () => Object.assign(cam, beginstand());
 $('standaard').onclick = () => {                          // alles terug naar het begin; de gekozen haven blijft
   for (const id in schuif) { $(id).value = id === 'breedte' ? HAVENS[$('soort').value].o * CEL : $(id).defaultValue; pas(id); }
-  haven.reset(); hoogste = 0; Object.assign(cam, START); zetPauze(true);
+  haven.reset(); hoogste = 0; Object.assign(cam, beginstand()); zetPauze(true);
 };
 
 // ------------------------------------------------------------------ starten
