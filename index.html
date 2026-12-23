@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Hydrodynamica in de browser</title>
+<meta name="description" content="Twee interactieve 3D-simulaties: een drijvende bal in golven en golven in een haven.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a22);--ink:light-dark(#0b2a44,#e4eef2);--soft:light-dark(#435a6d,#a6bcc8);--link:light-dark(#00608f,#58b7dc)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Overpass,"Helvetica Neue",Arial,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:clamp(28px,6vw,72px) max(5vw,16px)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 12px}
+main>p{max-width:62ch;margin:0 0 36px;color:var(--soft)}
+.sims{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px}
+.sims a{color:inherit;text-decoration:none;display:block}
+.sims svg{display:block;width:100%;border-radius:8px}
+.sims h2{font-size:26px;line-height:1.15;margin:18px 0 6px}
+.sims p{margin:0 0 8px;color:var(--soft)}
+.sims b,main>p a{color:var(--link)}
+.sims a:hover b{text-decoration:underline}
+:focus-visible{outline:3px solid var(--link);outline-offset:4px}
+main>p.bron{margin:44px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Hydrodynamica in de browser</h1>
+<p>Twee simulaties die live in 3D worden doorgerekend. Je draait de camera, verandert de golven en ziet meteen wat er gebeurt.</p>
+<div class="sims">
+<a href="ball_in_waves_3d.html">
+<svg viewBox="0 0 400 230" aria-hidden="true">
+<rect width="400" height="230" fill="#dcecf7"/>
+<path d="M0 120C50 88 100 88 150 118S260 160 310 126S380 98 400 104V230H0z" fill="#78bdec"/>
+<g transform="rotate(-10 196 122)"><circle cx="196" cy="122" r="46" fill="#f6f1e7"/><path d="M196 76C170 92 170 152 196 168C222 152 222 92 196 76zM196 76C160 76 150 100 150 122S160 168 196 168C140 140 150 96 196 76zM196 76C232 76 242 100 242 122S232 168 196 168C252 140 242 96 196 76z" fill="#d9402b"/></g>
+<path d="M0 150C50 118 100 112 150 134S260 176 310 150S380 126 400 134V230H0z" fill="#2b7fcf" opacity=".86"/>
+<path d="M0 186C60 160 110 164 170 180S290 206 400 172V230H0z" fill="#134f9b"/>
+</svg>
+<h2>Drijvende bal in golven</h2>
+<p>Laat een bal in stil water vallen of laat hem dobberen in een golfbak. De bal maakt zelf ook golven.</p>
+<b>Open de simulatie</b>
+</a>
+<a href="haven_golven.html">
+<svg viewBox="0 0 400 230" aria-hidden="true">
+<rect width="400" height="230" fill="#00507f"/>
+<g fill="none" stroke="#3fa3cf" stroke-width="5"><path d="M0 222H400M0 204H400"/><path d="M182 176a18 18 0 0 1 36 0M156 176a44 44 0 0 1 88 0M130 176a70 70 0 0 1 140 0M104 176a96 96 0 0 1 192 0M78 176a122 122 0 0 1 244 0"/></g>
+<path d="M56 22H344V188H222V174H330V36H70V174H178V188H56z" fill="#b3b7ba"/>
+</svg>
+<h2>Golven in een haven</h2>
+<p>Golven komen door een smalle opening de haven in, buigen af en weerkaatsen tegen de muren.</p>
+<b>Open de simulatie</b>
+</a>
+</div>
+<p class="bron">Gemaakt door <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. De oorspronkelijke Python-versies staan op <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">GitHub</a>.</p>
+</main>
+</body>
+</html>
