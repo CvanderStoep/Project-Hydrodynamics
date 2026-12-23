@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Golven in een haven</title>
-<meta name="claude:search" content="Interactieve 3D-golfsimulatie van negen havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins, een voorhaven, en de echte havens van Scheveningen, Nydri (Lefkada) en Lakka (Paxos). Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
+<title>Waves in a harbor</title>
+<meta name="claude:search" content="Interactive 3D wave simulation of nine harbors from a list: square, round, with a breakwater, piers, dock basins, an outer harbor, and the real harbors of Scheveningen, Nydri (Lefkada) and Lakka (Paxos). Waves come in from the sea, bend and reflect off the walls. Rotate the camera, tap the water for an extra wave, and change the wavelength, wave height, wave direction and harbor opening. Also known as harbor resonance, diffraction or wave tank.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -50,26 +50,26 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 </head>
 <body>
 <main id="beeld">
-<canvas id="doek" aria-label="3D-weergave van de golven in de haven"></canvas>
-<header><h1>Golven in een haven</h1><p id="tijd"></p><p id="maten"></p><p id="top"></p></header>
+<canvas id="doek" aria-label="3D view of the waves in the harbor"></canvas>
+<header><h1>Waves in a harbor</h1><p id="tijd"></p><p id="maten"></p><p id="top"></p></header>
 <svg id="golfpijl" aria-hidden="true"><path/><path class="greep"/></svg>
-<button id="noord" hidden aria-label="Noorden boven zetten" title="Noorden boven zetten"><svg viewBox="-50 -50 100 100" aria-hidden="true">
+<button id="noord" hidden aria-label="Put north at the top" title="Put north at the top"><svg viewBox="-50 -50 100 100" aria-hidden="true">
 <ellipse rx="34"/><g><path class="staart" d="M0 32L-12 0H12z"/><path class="pijl" d="M0 -32L12 0H-12z"/></g><text>N</text></svg></button>
-<p id="fout" hidden>Deze browser ondersteunt geen WebGL 2, en dat is nodig voor de 3D-weergave.</p>
+<p id="fout" hidden>This browser does not support WebGL 2, which the 3D view needs.</p>
 </main>
 <aside>
-<div class="regel keuze"><label for="soort">Kies een haven</label><select id="soort"></select></div>
+<div class="regel keuze"><label for="soort">Choose a harbor</label><select id="soort"></select></div>
 <div class="knoppen">
-<button id="pauze">Pauze</button><button id="opnieuw">Opnieuw</button>
-<button id="camera">Camera terug</button><button id="standaard">Standaard</button>
+<button id="pauze">Pause</button><button id="opnieuw">Restart</button>
+<button id="camera">Reset camera</button><button id="standaard">Defaults</button>
 </div>
-<div class="regel"><label for="lengte">Golflengte</label><output id="lengte-uit"></output><input type="range" id="lengte" min="40" max="240" step="5" value="140"></div>
-<div class="regel"><label for="hoogte">Golfhoogte op zee</label><output id="hoogte-uit"></output><input type="range" id="hoogte" min="0" max="3" step="0.1" value="1.5"></div>
-<div class="regel"><label for="richting">Richting</label><output id="richting-uit"></output><input type="range" id="richting" min="-60" max="60" step="5" value="0"></div>
-<div class="regel"><label for="breedte">Havenopening</label><output id="breedte-uit"></output><input type="range" id="breedte" min="10" max="200" step="10" value="50"></div>
-<div class="regel"><label for="tempo">Snelheid</label><output id="tempo-uit"></output><input type="range" id="tempo" min="1" max="32" step="1" value="8"></div>
-<p class="tip">Sleep om te draaien, scrol of knijp om te zoomen, tik op het water voor een extra golf. Versleep de oranje pijl om de golfrichting te veranderen.<span id="noordtip" hidden> Tik op de noordpijl om het noorden boven te zetten.</span></p>
-<p class="tip"><a href="https://cvanderstoep.github.io/Project-Hydrodynamics/uitleg.html">De wiskunde achter de golven</a></p>
+<div class="regel"><label for="lengte">Wavelength</label><output id="lengte-uit"></output><input type="range" id="lengte" min="40" max="240" step="5" value="140"></div>
+<div class="regel"><label for="hoogte">Wave height at sea</label><output id="hoogte-uit"></output><input type="range" id="hoogte" min="0" max="3" step="0.1" value="1.5"></div>
+<div class="regel"><label for="richting">Direction</label><output id="richting-uit"></output><input type="range" id="richting" min="-60" max="60" step="5" value="0"></div>
+<div class="regel"><label for="breedte">Harbor opening</label><output id="breedte-uit"></output><input type="range" id="breedte" min="10" max="200" step="10" value="50"></div>
+<div class="regel"><label for="tempo">Speed</label><output id="tempo-uit"></output><input type="range" id="tempo" min="1" max="32" step="1" value="8"></div>
+<p class="tip">Drag to rotate, scroll or pinch to zoom, tap the water for an extra wave. Drag the orange arrow to change the wave direction.<span id="noordtip" hidden> Tap the north arrow to put north at the top.</span></p>
+<p class="tip"><a href="https://cvanderstoep.github.io/Project-Hydrodynamics/uitleg.html">The math behind the waves (in Dutch)</a></p>
 <p class="tip" id="bron" hidden><a href="https://www.openstreetmap.org/copyright"></a></p>
 </aside>
 
@@ -103,11 +103,11 @@ const LAK_LAND = [[545,79,546,85,537,95,533,96,524,93,529,85,529,82,535,78,539,7
   [356,-36,357,-31,351,-28,350,-30,350,-38,354,-38],
   [-618,48,-605,41,-585,41,-579,46,-576,53,-569,55,-555,47,-562,68,-529,81,-524,76,-518,84,-499,81,-477,74,-462,61,-442,54,-442,50,-429,31,-417,23,-415,18,-419,14,-428,12,-421,2,-375,-32,-339,-49,-320,-64,-309,-66,-283,-86,-265,-87,-244,-69,-236,-54,-225,-41,-217,-38,-206,-25,-192,-16,-177,8,-168,29,-147,42,-97,97,-89,98,-67,116,-64,141,-71,165,-89,189,-89,196,-55,238,-60,241,-92,208,-116,219,-121,226,-118,233,-123,234,-124,252,-142,271,-152,263,-182,274,-189,268,-217,290,-237,310,-246,331,-250,355,-249,379,-226,425,-221,428,-180,425,-148,396,-123,424,-125,426,-97,462,-91,457,-97,450,-96,447,-89,437,-55,443,-36,437,-26,428,38,433,55,429,57,422,54,415,63,412,68,407,67,405,71,405,73,402,72,392,83,396,172,354,204,336,234,308,243,295,244,287,240,282,243,246,232,181,225,170,224,152,219,139,205,124,198,113,201,103,207,96,211,69,209,63,204,59,201,12,196,-6,185,-17,165,-24,144,-18,136,-19,127,-26,130,-30,126,-40,121,-49,117,-53,113,-54,108,-62,70,-135,76,-143,77,-157,70,-178,74,-181,81,-201,113,-205,155,-196,189,-204,200,-198,207,-198,214,-204,215,-221,223,-216,225,-224,247,-229,264,-218,269,-206,247,-193,235,-188,226,-191,202,-173,200,-149,202,-140,197,-125,200,-117,194,-107,188,-79,182,-74,176,-62,185,-50,211,-28,238,-39,253,-43,263,-58,275,-59,279,-73,294,-77,300,-67,295,-56,303,-46,309,-47,313,-45,316,-49,320,-45,323,-50,326,-50,328,-45,324,-30,347,-22,355,-12,367,-10,399,-15,408,-19,414,-17,418,-21,416,-27,419,-31,426,-34,443,-31,449,-38,457,-41,459,-38,457,-35,463,-36,462,-32,441,-22,446,-14,455,-12,464,-15,469,-21,476,-24,481,-13,488,-10,487,-5,476,3,473,16,478,23,488,23,491,27,485,41,489,45,491,54,488,62,494,71,500,75,507,70,519,75,519,95,512,100,516,104,559,101,585,102,593,107,601,106,603,118,618,127,618,182,608,185,584,186,568,213,561,217,545,217,538,228,538,240,540,266,550,281,552,297,560,305,571,308,583,306,600,311,618,314,618,618,-618,618]];
 const HAVENS = {
-  vierkant: {naam: 'Vierkante haven', maat: '370 × 310 m', o: 10, max: 40,
+  vierkant: {naam: 'Square harbor', maat: '370 × 310 m', o: 10, max: 40,
     vorm: o => ({blok: bak(20, 100, 40, 108, 60, o), bassin: recht(22.5, 96.5, 42.5, 104.5)})},
-  golfbreker: {naam: 'Haven met losse golfbreker', maat: '370 × 310 m', o: 20, max: 40,
+  golfbreker: {naam: 'Harbor with detached breakwater', maat: '370 × 310 m', o: 20, max: 40,
     vorm: o => ({blok: [...bak(20, 100, 40, 108, 60, o), [50 - o / 2, 70 + o / 2, 20, 23]], bassin: recht(22.5, 96.5, 42.5, 104.5)})},
-  pieren: {naam: 'Kusthaven met twee pieren', maat: '450 × 330 m', o: 16, max: 40,
+  pieren: {naam: 'Coastal harbor with two piers', maat: '450 × 330 m', o: 16, max: 40,
     vorm: o => {
       const pier = kant => Array.from({length: 25}, (_, i) => {
         const t = i / 24, a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t;
@@ -116,35 +116,35 @@ const HAVENS = {
       const links = pier(-1), rechts = pier(1);
       return {blok: [[-1e3, 1e3, 108, 1e3, 'land']], lijn: [links, rechts], bassin: [...links, ...rechts.slice().reverse()]};
     }},
-  rond: {naam: 'Ronde haven', maat: '345 m doorsnee', o: 10, max: 40,
+  rond: {naam: 'Round harbor', maat: '345 m across', o: 10, max: 40,
     vorm: o => {
       const g = Math.asin((o / 2 + 1.5) / 36), boog = Array.from({length: 73}, (_, i) => {
         const a = -Math.PI / 2 + g + (2 * Math.PI - 2 * g) * i / 72; return [60 + 36 * Math.cos(a), 78 + 36 * Math.sin(a)];
       });
       return {blok: [], lijn: [boog], bassin: boog};
     }},
-  insteek: {naam: 'Haven met insteekbassins', maat: '490 × 370 m', o: 16, max: 40,
+  insteek: {naam: 'Harbor with dock basins', maat: '490 × 370 m', o: 16, max: 40,
     vorm: o => ({blok: [...bak(8, 112, 36, 116, 60, o), [31, 37, 72, 113], [57, 63, 72, 113], [83, 89, 72, 113]], bassin: recht(10.5, 108.5, 38.5, 112.5)})},
-  voorhaven: {naam: 'Voorhaven met binnenhaven', maat: '370 × 380 m', o: 12, max: 24,
+  voorhaven: {naam: 'Outer and inner harbor', maat: '370 × 380 m', o: 12, max: 24,
     vorm: o => ({blok: [...bak(20, 100, 34, 116, 39, o), [20, 81 - o / 2, 70, 73], [81 + o / 2, 100, 70, 73]], bassin: recht(22.5, 96.5, 36.5, 112.5)})},
   // echte haven: groter rooster, vaste opening; het strand ernaast dempt de golven
-  scheveningen: {naam: 'Scheveningen', maat: 'ongeveer 800 × 850 m', o: 0, max: 0, rand: 124, mond: -54,
-    noord: -142, bron: 'Contouren: © OpenStreetMap-bijdragers',
+  scheveningen: {naam: 'Scheveningen', maat: 'about 800 × 850 m', o: 0, max: 0, rand: 124, mond: -54,
+    noord: -142, bron: 'Outlines: © OpenStreetMap contributors',
     vorm: () => {
       const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 82, l[2 * i + 1] / 5 + 126]);
       return {blok: [], kust: cel(SCH_KUST), hoofden: SCH_HOOFDEN.map(cel), strand: [[-300, 15], [106, 500]],
         bassin: cel([-180, -447, 85, -452, 500, -300, 500, 500, -700, 500, -700, -250, -200, -380])};
     }},
   // natuurlijke haven zonder havenhoofden: de oevers dempen licht
-  nydri: {naam: 'Nydri (Lefkada, Griekenland)', maat: 'met een ingang van ongeveer 350 m', o: 0, max: 0, rand: 124, mond: -24, oever: 'land',
-    noord: -45, bron: 'Contouren: © OpenStreetMap-bijdragers',
+  nydri: {naam: 'Nydri (Lefkada, Greece)', maat: 'with an entrance of about 350 m', o: 0, max: 0, rand: 124, mond: -24, oever: 'land',
+    noord: -45, bron: 'Outlines: © OpenStreetMap contributors',
     vorm: () => {
       const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 59.5, l[2 * i + 1] / 5 + 59.5]);
       return {blok: [], land: NYD_LAND.map(cel), pier: NYD_PIER.map(cel), steiger: NYD_STEIGERS.map(cel), oever: .06, bassin: cel([-450, 330, 450, 330, 450, 777, -450, 777])};
     }},
   // bijna gesloten baai, open naar het noorden
-  lakka: {naam: 'Lakka (Paxos, Griekenland)', maat: 'met een ingang van ongeveer 275 m', o: 0, max: 0, rand: 92, mond: 20, oever: 'land',
-    noord: -90, bron: 'Contouren: © OpenStreetMap-bijdragers',
+  lakka: {naam: 'Lakka (Paxos, Greece)', maat: 'with an entrance of about 275 m', o: 0, max: 0, rand: 92, mond: 20, oever: 'land',
+    noord: -90, bron: 'Outlines: © OpenStreetMap contributors',
     vorm: () => {
       const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 59.5, l[2 * i + 1] / 5 + 59.5]);
       return {blok: [], land: LAK_LAND.map(cel), oever: .06, bassin: cel([-268, 60, 268, 60, 268, 470, -268, 470])};
@@ -300,7 +300,7 @@ const HOOG = 15, Z = HOOG / CEL;                          // hoogtes 15x uitverg
 const MUUR = 6, KLEUR = 1.7;                              // muur in getekende cellen (= 2 m), kleurbereik in m
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let loopt = !rustig, tempo = 8, golf = 1.5, hoogste = 0;
-const nl = (v, d) => v.toLocaleString('nl-NL', {minimumFractionDigits: d, maximumFractionDigits: d});
+const nl = (v, d) => v.toLocaleString('en-GB', {minimumFractionDigits: d, maximumFractionDigits: d});
 
 // ------------------------------------------------------------------ bediening
 const schuif = {
@@ -308,12 +308,12 @@ const schuif = {
   hoogte: [v => { golf = v; haven.zetGolf(v / 2); }, v => nl(v, 1) + ' m'],
   richting: [v => haven.zetRichting(v * Math.PI / 180), v => {
     const g = HAVENS[$('soort').value].noord;
-    if (g === undefined) return v ? `${Math.abs(v)}° van ${v > 0 ? 'links' : 'rechts'}` : 'recht';
+    if (g === undefined) return v ? `${Math.abs(v)}° from ${v > 0 ? 'left' : 'right'}` : 'straight';
     const k = ((g + 90 + v) % 360 + 360) % 360;           // kompasrichting waar de golven vandaan komen
-    return `uit ${['N', 'NNO', 'NO', 'ONO', 'O', 'OZO', 'ZO', 'ZZO', 'Z', 'ZZW', 'ZW', 'WZW', 'W', 'WNW', 'NW', 'NNW'][Math.round(k / 22.5) % 16]}, ${nl(k, 0)}°`;
+    return `from ${['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][Math.round(k / 22.5) % 16]}, ${nl(k, 0)}°`;
   }],
   breedte: [v => { haven.zetOpening(v / CEL); bouwMuren(); }, v => nl(v, 0) + ' m'],
-  tempo: [v => tempo = v, v => nl(v, 0) + '× echte tijd'],
+  tempo: [v => tempo = v, v => nl(v, 0) + '× real time'],
 };
 // Andere haven: begint met vlak water; met eigen = true krijgt hij zijn eigen openingsbreedte
 const kiesHaven = eigen => {
@@ -326,10 +326,10 @@ const kiesHaven = eigen => {
   $('noord').hidden = $('noordtip').hidden = s.noord === undefined;
   if (s.noord !== kaartNoord) { kaartNoord = s.noord; Object.assign(cam, beginstand()); }   // andere kaart: camera opnieuw
   $('bron').hidden = !s.bron; $('bron').firstChild.textContent = s.bron || '';
-  $('maten').textContent = `Haven ${s.maat}, ${DIEPTE} m diep, ${s.oever || 'muren'} ${nl(MUUR / Z, 0)} m boven water. Hoogtes ${HOOG}× uitvergroot.`;
+  $('maten').textContent = `Harbor ${s.maat}, ${DIEPTE} m deep, ${s.oever || 'walls'} ${nl(MUUR / Z, 0)} m above water. Heights exaggerated ${HOOG}×.`;
 };
 const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').textContent = schuif[id][1](v); };
-const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 'Verder'; };
+const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pause' : 'Resume'; };
 
 // ------------------------------------------------------------------ camera
 const START = {hoek: -42.8 * Math.PI / 180, kantel: 28.59 * Math.PI / 180, zoom: 1};
@@ -649,7 +649,7 @@ const start = staat => {                                  // instellingen overle
     for (let k = 0; k < N * N; k++) if (haven.bassin[k] && haven.u[k] > top) top = haven.u[k];
     hoogste = haven.t ? Math.max(top, loopt ? hoogste * .995 : hoogste) : 0;
     $('tijd').textContent = `t = ${nl(haven.t * SEC, 0)} s`;
-    $('top').textContent = `Hoogste golftop in de haven: ${nl(hoogste, 1)} m`;
+    $('top').textContent = `Highest wave crest in the harbor: ${nl(hoogste, 1)} m`;
     teken(); pijl(); golfpijl();
     requestAnimationFrame(beeld);
   });

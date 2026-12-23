@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Drijvende bal in golven</title>
-<meta name="claude:search" content="Interactieve 3D-simulatie van een gestreepte bal die in een golfbak drijft. Je verandert golfhoogte, golfperiode, dichtheid en grootte van de bal, laat hem in het water vallen en kijkt naar de ringgolven die hij zelf maakt. Een doorzichtig aquarium met blauw water op een zandkleurige bodem. Ook bekend als golftank, wave tank of floating ball simulator.">
+<title>Floating ball in waves</title>
+<meta name="claude:search" content="Interactive 3D simulation of a striped ball floating in a wave tank. Change the wave height, wave period, density and size of the ball, drop it into the water and watch the ring waves it makes. A transparent aquarium with blue water over a sand-colored bed. Also known as a floating ball simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -42,30 +42,30 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 </head>
 <body>
 <main id="beeld">
-<canvas id="doek" aria-label="3D-weergave van een drijvende bal in een golfbak"></canvas>
-<header><h1>Drijvende bal in golven</h1><p id="tijd"></p><p id="stand"></p><p id="schaal"></p></header>
-<p id="fout" hidden>Deze browser ondersteunt geen WebGL 2, en dat is nodig voor de 3D-weergave.</p>
+<canvas id="doek" aria-label="3D view of a ball floating in a wave tank"></canvas>
+<header><h1>Floating ball in waves</h1><p id="tijd"></p><p id="stand"></p><p id="schaal"></p></header>
+<p id="fout" hidden>This browser does not support WebGL 2, which the 3D view needs.</p>
 </main>
 <aside>
 <div class="knoppen">
-<button id="val">Laat bal vallen</button><button id="pauze">Pauze</button>
-<button id="golven">Start met golven</button><button id="stil">Start in stil water</button>
-<button id="camera">Camera terug</button><button id="standaard">Standaard</button>
+<button id="val">Drop the ball</button><button id="pauze">Pause</button>
+<button id="golven">Start with waves</button><button id="stil">Start in still water</button>
+<button id="camera">Reset camera</button><button id="standaard">Defaults</button>
 </div>
-<div class="regel"><label for="amp">Golfhoogte</label><output id="amp-uit"></output><input type="range" id="amp" min="0" max="0.16" step="0.01" value="0"></div>
-<div class="regel"><label for="periode">Golfperiode</label><output id="periode-uit"></output><input type="range" id="periode" min="2" max="6" step="0.1" value="3"></div>
-<div class="regel"><label for="dichtheid">Dichtheid bal</label><output id="dichtheid-uit"></output><input type="range" id="dichtheid" min="100" max="900" step="10" value="500"></div>
-<div class="regel"><label for="straal">Straal bal</label><output id="straal-uit"></output><input type="range" id="straal" min="0.25" max="0.6" step="0.05" value="0.5"></div>
-<div class="regel"><label for="vergroting">Uitvergroting</label><output id="vergroting-uit"></output><input type="range" id="vergroting" min="1" max="5" step="0.5" value="1"></div>
-<div class="regel"><label for="snelheid">Snelheid</label><output id="snelheid-uit"></output><input type="range" id="snelheid" min="0.25" max="2" step="0.25" value="1"></div>
+<div class="regel"><label for="amp">Wave height</label><output id="amp-uit"></output><input type="range" id="amp" min="0" max="0.16" step="0.01" value="0"></div>
+<div class="regel"><label for="periode">Wave period</label><output id="periode-uit"></output><input type="range" id="periode" min="2" max="6" step="0.1" value="3"></div>
+<div class="regel"><label for="dichtheid">Ball density</label><output id="dichtheid-uit"></output><input type="range" id="dichtheid" min="100" max="900" step="10" value="500"></div>
+<div class="regel"><label for="straal">Ball radius</label><output id="straal-uit"></output><input type="range" id="straal" min="0.25" max="0.6" step="0.05" value="0.5"></div>
+<div class="regel"><label for="vergroting">Exaggeration</label><output id="vergroting-uit"></output><input type="range" id="vergroting" min="1" max="5" step="0.5" value="1"></div>
+<div class="regel"><label for="snelheid">Speed</label><output id="snelheid-uit"></output><input type="range" id="snelheid" min="0.25" max="2" step="0.25" value="1"></div>
 <div class="vinken">
-<label class="vink"><input type="checkbox" id="alleen">Kleur alleen de golven van de bal</label>
-<label class="vink"><input type="checkbox" id="terug" checked>Bal maakt zelf golven</label>
-<label class="vink"><input type="checkbox" id="anker" checked>Bal zacht verankerd</label>
-<label class="vink"><input type="checkbox" id="nietlin" checked>Niet-lineaire golven</label>
+<label class="vink"><input type="checkbox" id="alleen">Color only the waves made by the ball</label>
+<label class="vink"><input type="checkbox" id="terug" checked>Ball makes its own waves</label>
+<label class="vink"><input type="checkbox" id="anker" checked>Ball softly moored</label>
+<label class="vink"><input type="checkbox" id="nietlin" checked>Nonlinear waves</label>
 </div>
-<p class="tip">Sleep om te draaien, scrol of knijp om te zoomen.</p>
-<p class="tip"><a href="https://cvanderstoep.github.io/Project-Hydrodynamics/uitleg.html">De wiskunde achter de golven</a></p>
+<p class="tip">Drag to rotate, scroll or pinch to zoom.</p>
+<p class="tip"><a href="https://cvanderstoep.github.io/Project-Hydrodynamics/uitleg.html">The math behind the waves (in Dutch)</a></p>
 </aside>
 
 <script id="model">
@@ -289,7 +289,7 @@ function maakSimulatie(p) {
 const $ = id => document.getElementById(id);
 const p = maakParams(), sim = maakSimulatie(p), {water, stil, bal} = sim;
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const nl = (v, d) => v.toLocaleString('nl-NL', {minimumFractionDigits: d, maximumFractionDigits: d});
+const nl = (v, d) => v.toLocaleString('en-GB', {minimumFractionDigits: d, maximumFractionDigits: d});
 const teken2 = v => (Math.abs(v) < .005 ? '' : v < 0 ? '−' : '+') + nl(Math.abs(v), 2);
 let loopt = !rustig, snelheid = 1, K = 1, melding = '';
 
@@ -332,7 +332,7 @@ const schuif = {
 const vink = {alleen: () => {}, terug: a => p.tweeWeg = a, anker: a => p.ankerPeriode = a ? 20 : 0, nietlin: a => p.nietLineair = a};
 const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').textContent = schuif[id][1](v); };
 const zet = (id, v) => { $(id).value = v; pas(id); };
-const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 'Verder'; };
+const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pause' : 'Resume'; };
 const cameraTerug = () => Object.assign(cam, CAM);
 const kleur = {cmax: .002, helling: .02};
 const begin = m => {
@@ -540,11 +540,11 @@ const start = staat => {                                  // instellingen overle
     for (const t0 = performance.now(); tegoed >= 1 && performance.now() - t0 < 14; tegoed--) sim.stap();
     if (tegoed > 3) tegoed = 0;                           // te traag: niet inhalen
     if (!Number.isFinite(bal.pos[2] + water.eta[0]) || Math.abs(bal.pos[2]) > 20) {
-      sim.reset(0); melding = 'De golven werden instabiel; opnieuw gestart.';
+      sim.reset(0); melding = 'The waves became unstable; restarted.';
     }
     $('tijd').textContent = `t = ${nl(water.t, 1)} s` + (melding ? '. ' + melding : '');
-    $('stand').textContent = `Bal: x ${nl(bal.pos[0], 2)} m, hoogte ${teken2(bal.pos[2])} m, ${nl(100 * bal.frac, 0)}% onder water`;
-    $('schaal').textContent = `Kleur: ${$('alleen').checked ? 'golven van de bal' : 'waterhoogte'}, ±${nl(1000 * kleur.cmax, 0)} mm`;
+    $('stand').textContent = `Ball: x ${nl(bal.pos[0], 2)} m, height ${teken2(bal.pos[2])} m, ${nl(100 * bal.frac, 0)}% under water`;
+    $('schaal').textContent = `Color: ${$('alleen').checked ? 'waves from the ball' : 'water level'}, ±${nl(1000 * kleur.cmax, 0)} mm`;
     teken();
     requestAnimationFrame(beeld);
   });
