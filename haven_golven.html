@@ -482,12 +482,18 @@ $('standaard').onclick = () => {                          // alles terug naar he
 // ------------------------------------------------------------------ starten
 for (const id in HAVENS) $('soort').add(new Option(HAVENS[id].naam, id));
 const velden = ['soort', ...Object.keys(schuif), 'raster'];
+const uitLink = () => {                                   // haven_golven.html#scheveningen opent direct die haven
+  const id = location.hash.slice(1), ok = Object.hasOwn(HAVENS, id);
+  if (ok) $('soort').value = id;
+  return ok;
+};
+addEventListener('hashchange', () => { if (uitLink()) { kiesHaven(true); zetPauze(true); } });
 const start = staat => {                                  // instellingen overleven een nieuwe versie van de pagina
   for (const id of velden) if (staat && id in staat) {
     if (id === 'breedte') $(id).max = HAVENS[$('soort').value].max * CEL;
     $(id)[$(id).type === 'checkbox' ? 'checked' : 'value'] = staat[id];
   }
-  kiesHaven(false);
+  kiesHaven(!(staat && 'soort' in staat) && uitLink());
   for (const id in schuif) pas(id);
   if (rustig) for (let i = 0; i < 900; i++) haven.stap();
   zetPauze(loopt);
