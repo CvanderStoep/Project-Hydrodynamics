@@ -516,5 +516,8 @@ hot?.snapshot?.(() => Object.fromEntries(velden.map(id => [id, $(id).type === 'c
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>
+<script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
+if(/\.github\.io$/.test(location.hostname)){window.goatcounter={path:location.pathname};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}
+</script>
 </body>
 </html>
