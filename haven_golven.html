@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Golven in een haven</title>
-<meta name="claude:search" content="Interactieve 3D-golfsimulatie van een vierkante haven met een smalle opening. Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
+<meta name="claude:search" content="Interactieve 3D-golfsimulatie van zes havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins of een voorhaven. Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -29,13 +29,14 @@ button{font:inherit;font-weight:600;min-height:44px;border:1.5px solid var(--wat
 .regel output{color:var(--soft);font-variant-numeric:tabular-nums}
 input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--water);cursor:pointer}
 .vink{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer}
+select{grid-column:1/-1;width:100%;min-height:44px;margin-top:6px;padding:4px 10px;font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1.5px solid var(--water);border-radius:6px;cursor:pointer}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--water)}
 .tip{margin:0;font-size:14px;color:var(--soft)}
 @media(max-width:820px){
 body{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
-header{left:16px;top:14px}
+header{left:16px;top:14px;right:16px}header p{font-size:14px}
 aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;max-height:52vh}
-.knoppen,.tip{grid-column:1/-1}.knoppen{grid-template-columns:repeat(4,1fr)}.regel{font-size:14px}.knoppen button{font-size:14px}
+.keuze,.knoppen,.tip{grid-column:1/-1}.knoppen{grid-template-columns:repeat(4,1fr)}.regel{font-size:14px}.knoppen button{font-size:14px}
 }
 </style>
 </head>
@@ -46,6 +47,7 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 <p id="fout" hidden>Deze browser ondersteunt geen WebGL 2, en dat is nodig voor de 3D-weergave.</p>
 </main>
 <aside>
+<div class="regel keuze"><label for="soort">Kies een haven</label><select id="soort"></select></div>
 <div class="knoppen">
 <button id="pauze">Pauze</button><button id="opnieuw">Opnieuw</button>
 <button id="camera">Camera terug</button><button id="standaard">Standaard</button>
@@ -60,41 +62,89 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 </aside>
 
 <script id="model">
+// ------------------------------------------------------------------ havens
+// Maten in cellen (1 cel = 5 m), o = breedte van de opening. De golven komen van onderen (kleine y).
+//   blok:   rechthoek [x0, x1, y0, y1] van cellen; 'land' = kust, 'los' = staat los in zee
+//   lijn:   muur van 3 cellen dik langs een reeks punten (voor ronde vormen)
+//   bassin: veelhoek rond het water dat bij de haven hoort
+const recht = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
+const bak = (x0, x1, y0, y1, m, o) => [                  // rechthoekige havenkom, opening onder met midden m
+  [x0, m - o / 2, y0, y0 + 3], [m + o / 2, x1, y0, y0 + 3], [x0, x1, y1 - 3, y1], [x0, x0 + 3, y0, y1], [x1 - 3, x1, y0, y1]];
+const HAVENS = {
+  vierkant: {naam: 'Vierkante haven', maat: '370 × 310 m', o: 10, max: 40,
+    vorm: o => ({blok: bak(20, 100, 40, 108, 60, o), bassin: recht(22.5, 96.5, 42.5, 104.5)})},
+  golfbreker: {naam: 'Haven met losse golfbreker', maat: '370 × 310 m', o: 20, max: 40,
+    vorm: o => ({blok: [...bak(20, 100, 40, 108, 60, o), [50 - o / 2, 70 + o / 2, 20, 23, 'los']], bassin: recht(22.5, 96.5, 42.5, 104.5)})},
+  pieren: {naam: 'Kusthaven met twee pieren', maat: '450 × 330 m', o: 16, max: 40,
+    vorm: o => {
+      const pier = kant => Array.from({length: 25}, (_, i) => {
+        const t = i / 24, a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t;
+        return [60 + kant * (46 * a + 46 * b + (o / 2 + 1.5) * c), 109 * a + 56 * b + 40 * c];
+      });
+      const links = pier(-1), rechts = pier(1);
+      return {blok: [[-1e3, 1e3, 108, 1e3, 'land']], lijn: [links, rechts], bassin: [...links, ...rechts.slice().reverse()]};
+    }},
+  rond: {naam: 'Ronde haven', maat: '345 m doorsnee', o: 10, max: 40,
+    vorm: o => {
+      const g = Math.asin((o / 2 + 1.5) / 36), boog = Array.from({length: 73}, (_, i) => {
+        const a = -Math.PI / 2 + g + (2 * Math.PI - 2 * g) * i / 72; return [60 + 36 * Math.cos(a), 78 + 36 * Math.sin(a)];
+      });
+      return {blok: [], lijn: [boog], bassin: boog};
+    }},
+  insteek: {naam: 'Haven met insteekbassins', maat: '490 × 370 m', o: 16, max: 40,
+    vorm: o => ({blok: [...bak(8, 112, 36, 116, 60, o), [31, 37, 72, 113], [57, 63, 72, 113], [83, 89, 72, 113]], bassin: recht(10.5, 108.5, 38.5, 112.5)})},
+  voorhaven: {naam: 'Voorhaven met binnenhaven', maat: '370 × 380 m', o: 12, max: 24,
+    vorm: o => ({blok: [...bak(20, 100, 34, 116, 39, o), [20, 81 - o / 2, 70, 73], [81 + o / 2, 100, 70, 73]], bassin: recht(22.5, 96.5, 36.5, 112.5)})},
+};
+const binnenVeelhoek = (p, x, y) => {
+  let in_ = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+    if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) in_ = !in_;
+  return in_;
+};
+
 // ------------------------------------------------------------------ simulatie
 // Zelfde rekenschema als haven_golven.py: u_tt = c²·∇²u − demping, op N x N cellen.
 // Zonder argumenten exact het Python-model. De pagina gebruikt een grotere zee (rand = extra
 // cellen rondom) met een sterkere spons, zodat de randen van de zee nauwelijks terugkaatsen.
 function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {}) {
   const N = 120 + 2 * rand, C = 1, SPEED = 0.5, DT = 0.5 * SPEED;   // CFL: C*DT <= 0.707
-  const WALL = 3;
-  const x0 = 20 + rand, x1 = 100 + rand, y0 = 40 + rand, y1 = 108 + rand, mid = (x0 + x1) / 2;
   const r2 = (C * DT) ** 2;
-  const h = {N, DT, SRC_Y, WALL, x0, x1, y0, y1, t: 0, amplitude: 0.08, golflengte: 28, opening: 10, fase: 0,
-    u: new Float64Array(N * N), water: new Float64Array(N * N)};
+  const h = {N, DT, soort: 'vierkant', t: 0, amplitude: 0.08, golflengte: 28, opening: 10, fase: 0,
+    u: new Float64Array(N * N), water: new Float64Array(N * N), bassin: new Uint8Array(N * N)};
   let vorig = new Float64Array(N * N), nieuw = new Float64Array(N * N);
   const demping = new Float64Array(N * N);
   const omega = () => 2 * Math.PI * C / h.golflengte;
 
   h.zetOpening = breedte => {                            // muren (0) en water (1) opnieuw opbouwen
     h.opening = breedte;
-    h.o0 = mid - breedte / 2; h.o1 = mid + breedte / 2;
+    const v = HAVENS[h.soort].vorm(breedte), schuif = p => [p[0] + rand, p[1] + rand];
+    h.vorm = {blok: v.blok.map(([a, b, c, d, wat]) => [Math.max(a + rand, 0), Math.min(b + rand, N), Math.max(c + rand, 0), Math.min(d + rand, N), wat]),
+      lijn: (v.lijn || []).map(l => l.map(schuif)), bassin: v.bassin.map(schuif)};
+    h.water.fill(1);
+    for (const [a, b, c, d] of h.vorm.blok) for (let y = c; y < d; y++) for (let x = a; x < b; x++) h.water[y * N + x] = 0;
+    for (const l of h.vorm.lijn) for (let i = 1; i < l.length; i++) {
+      const [ax, ay] = l[i - 1], bx = l[i][0] - ax, by = l[i][1] - ay, L2 = bx * bx + by * by;
+      for (let y = Math.ceil(Math.min(ay, ay + by) - 2); y < Math.max(ay, ay + by) + 2; y++)
+        for (let x = Math.ceil(Math.min(ax, ax + bx) - 2); x < Math.max(ax, ax + bx) + 2; x++) {
+          const t = Math.min(Math.max(((x - ax) * bx + (y - ay) * by) / L2, 0), 1);
+          if (Math.hypot(x - ax - t * bx, y - ay - t * by) <= 1.5) h.water[y * N + x] = 0;
+        }
+    }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const k = y * N + x;
-      const buiten = x < x0 || x >= x1 || y < y0 || y >= y1;
-      const binnen = x >= x0 + WALL && x < x1 - WALL && y >= y0 + WALL && y < y1 - WALL;
-      const gat = y >= y0 && y < y0 + WALL && x >= h.o0 && x < h.o1;
-      h.water[k] = buiten || binnen || gat ? 1 : 0;
-      const kant = Math.min(x, y, N - 1 - x, N - 1 - y);
+      const k = y * N + x, kant = Math.min(x, y, N - 1 - x, N - 1 - y);
+      h.bassin[k] = h.water[k] && binnenVeelhoek(h.vorm.bassin, x, y) ? 1 : 0;
       demping[k] = (kant < SPONGE ? sponsKracht * ((SPONGE - kant) / SPONGE) ** 2 : 0) + (h.water[k] ? 0.003 : 0);
       if (!h.water[k]) h.u[k] = vorig[k] = 0;
     }
   };
+  h.zetHaven = (soort, breedte) => { h.soort = soort; h.reset(); h.zetOpening(breedte); };
   h.zetGolflengte = L => {                               // fase bijstellen zodat de bron niet verspringt
     const oud = omega(); h.golflengte = L; h.fase += (oud - omega()) * h.t;
   };
   // Bronsterkte voor een inkomende vlakke golf met amplitude a bij de havenmond. Een lijnbron
   // zendt amplitude/(2·omega) uit; onderweg gaat er iets verloren aan de lichte wrijving (0.003).
-  h.zetGolf = a => { h.amplitude = 2 * omega() * a * Math.exp(0.0015 * (y0 - SRC_Y) / C); };
+  h.zetGolf = a => { h.amplitude = 2 * omega() * a * Math.exp(0.0015 * (40 + rand - SRC_Y) / C); };
   h.stap = () => {
     const {u, water: w} = h, om = omega();
     for (let y = 0; y < N; y++) {
@@ -132,7 +182,7 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
 const $ = id => document.getElementById(id);
 const RAND = 60, SPONS = 28;                              // extra zee rondom; de sponsrand blijft buiten beeld
 const haven = maakHaven({rand: RAND, SPONGE: SPONS, sponsKracht: .8, SRC_Y: SPONS});
-const {N, WALL, x0, x1, y0, y1} = haven;
+const {N} = haven;
 // Schaal: 1 cel = 5 m. Bij 10 m waterdiepte lopen lange golven met c = √(g·h) = 9,9 m/s.
 const CEL = 5, DIEPTE = 10, SEC = CEL / Math.sqrt(9.81 * DIEPTE);   // SEC = seconden per tijdseenheid
 const HOOG = 15, Z = HOOG / CEL;                          // hoogtes 15x uitvergroot; Z = getekende cellen per meter
@@ -148,6 +198,13 @@ const schuif = {
   breedte: [v => { haven.zetOpening(v / CEL); bouwMuren(); }, v => nl(v, 0) + ' m'],
   tempo: [v => tempo = v, v => nl(v, 0) + '× echte tijd'],
 };
+// Andere haven: begint met vlak water; met eigen = true krijgt hij zijn eigen openingsbreedte
+const kiesHaven = eigen => {
+  const s = HAVENS[$('soort').value], b = $('breedte');
+  b.max = s.max * CEL; if (eigen) b.value = s.o * CEL;
+  haven.zetHaven($('soort').value, b.value / CEL); hoogste = 0; pas('breedte');
+  $('maten').textContent = `Haven ${s.maat}, ${DIEPTE} m diep, muren ${nl(MUUR / Z, 0)} m boven water. Hoogtes ${HOOG}× uitvergroot.`;
+};
 const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').textContent = schuif[id][1](v); };
 const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 'Verder'; };
 
@@ -161,8 +218,10 @@ const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
 const F = 1 / Math.tan(15 / 1.15 * Math.PI / 180);        // PyVista: 30 graden, zoom 1.15
 function kijk() {
   const doek = $('doek'), asp = doek.clientWidth / doek.clientHeight || 1, zee = $('zee').checked;
-  const doel = zee ? [(N - 1) / 2, (N - 1) / 2, 0] : [60 + RAND, 74 + RAND, 0];
-  const d = (zee ? 440 * Math.max(1, 1.35 / asp) : 165 * Math.max(1, 1.5 / asp)) / cam.zoom, ck = Math.cos(cam.kantel);
+  const p = haven.vorm.bassin, xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+  const xa = Math.min(...xs), xb = Math.max(...xs), ya = Math.min(...ys), yb = Math.max(...ys);
+  const doel = zee ? [(N - 1) / 2, (N - 1) / 2, 0] : [(xa + xb) / 2, (ya + yb) / 2, 0];
+  const d = (zee ? 440 * Math.max(1, 1.35 / asp) : 165 * Math.max(1, (xb - xa + yb - ya) / 136) * Math.max(1, 1.5 / asp)) / cam.zoom, ck = Math.cos(cam.kantel);
   const oog = [doel[0] + d * ck * Math.cos(cam.hoek), doel[1] + d * ck * Math.sin(cam.hoek), d * Math.sin(cam.kantel)];
   const v = norm(min3(doel, oog)), r = norm(kruis(v, [0, 0, 1])), o = kruis(r, v);
   const n = 1, f = 2000, A = (f + n) / (n - f), B = 2 * f * n / (n - f), X = F / asp;
@@ -206,7 +265,7 @@ void main(){
   vec3 n = normalize(nor), k = normalize(oog - pos), l = normalize(vec3(-.35, -.25, .9));
   vec3 c = oceaan(clamp(hoogte / ${(2 * KLEUR).toFixed(2)} + .5, 0., 1.)) * (.45 + .65 * max(dot(n, l), 0.));
   c += .4 * pow(max(dot(n, normalize(l + k)), 0.), 40.);
-  vec2 g = (pos.xy - ${(x0 + WALL).toFixed(1)}) / 4., w = fwidth(g);
+  vec2 g = (pos.xy - ${(23 + RAND).toFixed(1)}) / 4., w = fwidth(g);
   g = abs(fract(g - .5) - .5) / max(w, 1e-5);
   float lijn = (1. - smoothstep(.4, 1.3, min(g.x, g.y))) * (1. - smoothstep(.25, .6, max(w.x, w.y)));
   kleur = vec4(mix(c, vec3(.043, .165, .267), lijn * .6 * raster), 1.);
@@ -214,41 +273,63 @@ void main(){
   const muur = prog(`
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 mvp; out vec3 nor;
 void main(){ nor = n; gl_Position = mvp * vec4(p, 1.); }`, `
-in vec3 nor; out vec4 kleur;
-void main(){ kleur = vec4(vec3(.62) * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -.6, .75))), 0.)), 1.); }`);
+in vec3 nor; uniform vec3 verf; out vec4 kleur;
+void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -.6, .75))), 0.)), 1.); }`);
 
-  const tegels = (ax, bx, ay, by) => {
-    const i = [];
-    for (let y = ay; y < by - 1; y++) for (let x = ax; x < bx - 1; x++) {
-      const k = y * N + x; i.push(k, k + 1, k + N, k + 1, k + N + 1, k + N);
-    }
-    return i;
-  };
-  const alles = tegels(SPONS, N - SPONS, SPONS, N - SPONS), binnen = tegels(x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL);
-  const vaoW = gl.createVertexArray(); gl.bindVertexArray(vaoW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(alles.concat(binnen)), gl.STATIC_DRAW);
-
-  const vaoM = gl.createVertexArray(), bufM = gl.createBuffer(); let aantalM = 0;
+  const vaoW = gl.createVertexArray(), bufI = gl.createBuffer(); let aantalW = 0, muurrand = [];
+  gl.bindVertexArray(vaoW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufI);
+  const vaoM = gl.createVertexArray(), bufM = gl.createBuffer(); let aantalM = 0, aantalL = 0;
   gl.bindVertexArray(vaoM); gl.bindBuffer(gl.ARRAY_BUFFER, bufM);
   for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
-  bouwMuren = () => {                                     // als make_walls() in Python; met zee dieper, zodat golfdalen de onderkant niet blootleggen
-    const xl = x0 + WALL, xr = x1 - WALL - 1, yb = y0 + WALL, yt = y1 - WALL - 1;
-    const xa = x0 - .5, xb = x1 - .5, ya = y0 - .5, yc = y1 - .5, d = [];
-    const blokken = [[xa, xl, ya, yc], [xr, xb, ya, yc], [xl, xr, yt, yc], [xl, haven.o0 - .5, ya, yb], [haven.o1 - .5, xr, ya, yb]];
-    for (const [a, b, c, e] of blokken) {
+
+  bouwMuren = () => {
+    const zee = $('zee').checked, {water: nat, bassin, vorm} = haven;
+    // wateroppervlak: de hele zichtbare zee, of alleen de vakjes van de haven tot aan de muren
+    const idx = [], lo = SPONS, hi = N - SPONS - 1;
+    for (let y = lo; y < hi; y++) for (let x = lo; x < hi; x++) {
+      const k = y * N + x, h = [k, k + 1, k + N, k + N + 1];
+      if (zee ? h.some(q => nat[q]) : h.some(q => bassin[q]) && h.every(q => bassin[q] || !nat[q])) idx.push(k, k + 1, k + N, k + 1, k + N + 1, k + N);
+    }
+    gl.bindVertexArray(vaoW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.DYNAMIC_DRAW); aantalW = idx.length;
+    // muurcellen langs het water krijgen in beeld de hoogte van hun buren, zodat het water tot de muur doorloopt
+    muurrand = [];
+    for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+      const k = y * N + x; if (nat[k]) continue;
+      const b = [k - 1, k + 1, k - N, k + N, k - N - 1, k - N + 1, k + N - 1, k + N + 1].filter(q => nat[q] && (zee || bassin[q]));
+      if (b.length) muurrand.push([k, b]);
+    }
+    // muren als blokken; met zee dieper, zodat golfdalen de onderkant niet blootleggen
+    const zo = zee ? -1.6 * MUUR : -MUUR, muren = [], land = [];
+    const vlak = (d, p, n) => { for (const i of [0, 1, 2, 0, 2, 3]) d.push(...p[i], ...(n.length === 4 ? n[i] : n)); };
+    const xs = vorm.bassin.map(q => q[0]), ys = vorm.bassin.map(q => q[1]);
+    const kader = zee ? [lo, hi, lo, hi] : [Math.min(...xs) - 6, Math.max(...xs) + 6, Math.min(...ys) - 6, Math.max(...ys) + 12];
+    for (const [x0, x1, y0, y1, wat] of vorm.blok) {
+      if (wat === 'los' && !zee) continue;
+      let a = x0 - .5, b = x1 - .5, c = y0 - .5, e = y1 - .5;
+      if (wat === 'land') { a = Math.max(a, kader[0]); b = Math.min(b, kader[1]); c = Math.max(c, kader[2]); e = Math.min(e, kader[3]); }
       if (b <= a) continue;
-      const lo = [a, c, $('zee').checked ? -1.6 * MUUR : -MUUR], hi = [b, e, MUUR];
-      for (let as = 0; as < 3; as++) for (const kant of [0, 1]) {
-        const n = [0, 0, 0], i = (as + 1) % 3, j = (as + 2) % 3; n[as] = kant ? 1 : -1;
-        for (const [s, t] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
-          const p = [0, 0, 0]; p[as] = (kant ? hi : lo)[as]; p[i] = (s ? hi : lo)[i]; p[j] = (t ? hi : lo)[j];
-          d.push(...p, ...n);
-        }
+      const d = wat === 'land' ? land : muren, t = wat === 'land' ? MUUR - .5 : MUUR;
+      vlak(d, [[a,c,t],[b,c,t],[b,e,t],[a,e,t]], [0, 0, 1]);
+      vlak(d, [[a,c,zo],[b,c,zo],[b,c,t],[a,c,t]], [0, -1, 0]); vlak(d, [[a,e,zo],[b,e,zo],[b,e,t],[a,e,t]], [0, 1, 0]);
+      vlak(d, [[a,c,zo],[a,e,zo],[a,e,t],[a,c,t]], [-1, 0, 0]); vlak(d, [[b,c,zo],[b,e,zo],[b,e,t],[b,c,t]], [1, 0, 0]);
+    }
+    for (const l of vorm.lijn) {                          // gebogen muur: strook van 3 cellen breed
+      const m = l.length - 1, p = l.map((q, i) => {
+        const v = l[Math.max(i - 1, 0)], w = l[Math.min(i + 1, m)], L = Math.hypot(w[0] - v[0], w[1] - v[1]);
+        const rx = (w[0] - v[0]) / L, ry = (w[1] - v[1]) / L, uit = i === 0 ? -1.3 : i === m ? 1.3 : 0;
+        return {x: q[0] + uit * rx, y: q[1] + uit * ry, n: [-ry, rx, 0], r: [rx, ry, 0]};
+      });
+      const h = (q, kant, z) => [q.x + 1.5 * kant * q.n[0], q.y + 1.5 * kant * q.n[1], z], min = n => n.map(v => -v);
+      for (let i = 0; i < m; i++) {
+        const q = p[i], w = p[i + 1];
+        vlak(muren, [h(q, -1, MUUR), h(w, -1, MUUR), h(w, 1, MUUR), h(q, 1, MUUR)], [0, 0, 1]);
+        vlak(muren, [h(q, 1, zo), h(w, 1, zo), h(w, 1, MUUR), h(q, 1, MUUR)], [q.n, w.n, w.n, q.n]);
+        vlak(muren, [h(q, -1, zo), h(w, -1, zo), h(w, -1, MUUR), h(q, -1, MUUR)], [min(q.n), min(w.n), min(w.n), min(q.n)]);
       }
+      for (const [q, n] of [[p[0], min(p[0].r)], [p[m], p[m].r]]) vlak(muren, [h(q, -1, zo), h(q, 1, zo), h(q, 1, MUUR), h(q, -1, MUUR)], n);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, bufM);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW); aantalM = d.length / 6;
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(muren.concat(land)), gl.DYNAMIC_DRAW); aantalM = muren.length / 6; aantalL = land.length / 6;
   };
 
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -264,17 +345,20 @@ void main(){ kleur = vec4(vec3(.62) * (.55 + .5 * max(dot(nor, normalize(vec3(-.
     gl.viewport(0, 0, b, h);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     for (let k = 0; k < N * N; k++) { veld[2 * k] = haven.u[k]; veld[2 * k + 1] = haven.water[k]; }
+    for (const [k, b] of muurrand) { let t = 0; for (const q of b) t += haven.u[q]; veld[2 * k] = t / b.length; veld[2 * k + 1] = 1; }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, N, N, 0, gl.RG, gl.FLOAT, veld);
-    const k = kijk(), zee = $('zee').checked;
+    const k = kijk();
     gl.useProgram(water.p);
     gl.uniformMatrix4fv(water.u('mvp'), false, k.m);
     gl.uniform1f(water.u('zs'), Z); gl.uniform3fv(water.u('oog'), k.oog);
     gl.uniform1f(water.u('raster'), $('raster').checked ? 1 : 0);
     gl.bindVertexArray(vaoW);
-    gl.drawElements(gl.TRIANGLES, zee ? alles.length : binnen.length, gl.UNSIGNED_SHORT, zee ? 0 : alles.length * 2);
+    gl.drawElements(gl.TRIANGLES, aantalW, gl.UNSIGNED_SHORT, 0);
     gl.useProgram(muur.p);
     gl.uniformMatrix4fv(muur.u('mvp'), false, k.m);
-    gl.bindVertexArray(vaoM); gl.drawArrays(gl.TRIANGLES, 0, aantalM);
+    gl.bindVertexArray(vaoM);
+    gl.uniform3f(muur.u('verf'), .62, .62, .62); gl.drawArrays(gl.TRIANGLES, 0, aantalM);
+    gl.uniform3f(muur.u('verf'), .80, .72, .54); gl.drawArrays(gl.TRIANGLES, aantalM, aantalL);
   };
 }
 
@@ -306,27 +390,31 @@ doek.addEventListener('pointerup', e => {
   const r = k.v.map((v, i) => v + sx * k.r[i] + sy * k.o[i]);
   if (r[2] >= 0) return;
   const s = -k.oog[2] / r[2], x = k.oog[0] + s * r[0], y = k.oog[1] + s * r[1];
-  const cel = haven.water[Math.round(y) * N + Math.round(x)];
-  const inHaven = x >= x0 + WALL && x < x1 - WALL && y >= y0 && y < y1 - WALL;
-  if (cel && x > SPONS && x < N - SPONS - 1 && y > SPONS && y < N - SPONS - 1 && (inHaven || $('zee').checked)) haven.druppel(x, y, 1.5);
+  const cel = Math.round(y) * N + Math.round(x);
+  if (x > SPONS && x < N - SPONS - 1 && y > SPONS && y < N - SPONS - 1 && (haven.bassin[cel] || $('zee').checked && haven.water[cel])) haven.druppel(x, y, 1.5);
 });
 doek.addEventListener('pointercancel', e => vingers.delete(e.pointerId));
 doek.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, {passive: false});
 addEventListener('keydown', e => {
-  if (e.code === 'Space' && !e.target.closest('button,input')) { e.preventDefault(); zetPauze(!loopt); }
+  if (e.code === 'Space' && !e.target.closest('button,input,select')) { e.preventDefault(); zetPauze(!loopt); }
 });
 for (const id in schuif) $(id).addEventListener('input', () => pas(id));
+$('soort').addEventListener('change', () => { kiesHaven(true); zetPauze(true); });
 $('zee').addEventListener('change', () => bouwMuren());
 $('pauze').onclick = () => zetPauze(!loopt);
 $('opnieuw').onclick = () => { haven.reset(); zetPauze(true); };
 $('camera').onclick = () => Object.assign(cam, START);
-$('standaard').onclick = () => { for (const id in schuif) { $(id).value = $(id).defaultValue; pas(id); } };
+$('standaard').onclick = () => { for (const id in schuif) { $(id).value = id === 'breedte' ? HAVENS[$('soort').value].o * CEL : $(id).defaultValue; pas(id); } };
 
 // ------------------------------------------------------------------ starten
-$('maten').textContent = `Haven ${nl((x1 - x0 - 2 * WALL) * CEL, 0)} × ${nl((y1 - y0 - 2 * WALL) * CEL, 0)} m, ${DIEPTE} m diep, muren ${nl(MUUR / Z, 0)} m boven water. Hoogtes ${HOOG}× uitvergroot.`;
-const velden = [...Object.keys(schuif), 'zee', 'raster'];
+for (const id in HAVENS) $('soort').add(new Option(HAVENS[id].naam, id));
+const velden = ['soort', ...Object.keys(schuif), 'zee', 'raster'];
 const start = staat => {                                  // instellingen overleven een nieuwe versie van de pagina
-  for (const id of velden) if (staat && id in staat) $(id)[$(id).type === 'checkbox' ? 'checked' : 'value'] = staat[id];
+  for (const id of velden) if (staat && id in staat) {
+    if (id === 'breedte') $(id).max = HAVENS[$('soort').value].max * CEL;
+    $(id)[$(id).type === 'checkbox' ? 'checked' : 'value'] = staat[id];
+  }
+  kiesHaven(false);
   for (const id in schuif) pas(id);
   if (rustig) for (let i = 0; i < 900; i++) haven.stap();
   zetPauze(loopt);
@@ -336,7 +424,7 @@ const start = staat => {                                  // instellingen overle
     toen = nu;
     for (; tegoed >= 1; tegoed--) haven.stap();
     let top = 0;
-    for (let y = y0 + WALL; y < y1 - WALL; y++) for (let x = x0 + WALL; x < x1 - WALL; x++) top = Math.max(top, haven.u[y * N + x]);
+    for (let k = 0; k < N * N; k++) if (haven.bassin[k] && haven.u[k] > top) top = haven.u[k];
     hoogste = haven.t ? Math.max(top, loopt ? hoogste * .995 : hoogste) : 0;
     $('tijd').textContent = `t = ${nl(haven.t * SEC, 0)} s`;
     $('top').textContent = `Hoogste golftop in de haven: ${nl(hoogste, 1)} m`;
