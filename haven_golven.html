@@ -473,7 +473,11 @@ $('soort').addEventListener('change', () => { kiesHaven(true); zetPauze(true); }
 $('pauze').onclick = () => zetPauze(!loopt);
 $('opnieuw').onclick = () => { haven.reset(); zetPauze(true); };
 $('camera').onclick = () => Object.assign(cam, START);
-$('standaard').onclick = () => { for (const id in schuif) { $(id).value = id === 'breedte' ? HAVENS[$('soort').value].o * CEL : $(id).defaultValue; pas(id); } };
+$('standaard').onclick = () => {                          // alles terug naar het begin; de gekozen haven blijft
+  for (const id in schuif) { $(id).value = id === 'breedte' ? HAVENS[$('soort').value].o * CEL : $(id).defaultValue; pas(id); }
+  $('raster').checked = $('raster').defaultChecked;
+  haven.reset(); hoogste = 0; Object.assign(cam, START); zetPauze(true);
+};
 
 // ------------------------------------------------------------------ starten
 for (const id in HAVENS) $('soort').add(new Option(HAVENS[id].naam, id));
