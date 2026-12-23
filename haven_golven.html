@@ -54,9 +54,9 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 <div class="regel"><label for="sterkte">Golfsterkte</label><output id="sterkte-uit"></output><input type="range" id="sterkte" min="0" max="0.16" step="0.01" value="0.08"></div>
 <div class="regel"><label for="opening">Havenopening</label><output id="opening-uit"></output><input type="range" id="opening" min="2" max="40" step="2" value="10"></div>
 <div class="regel"><label for="snelheid">Snelheid</label><output id="snelheid-uit"></output><input type="range" id="snelheid" min="0.25" max="4" step="0.25" value="1"></div>
-<label class="vink"><input type="checkbox" id="zee">Toon ook de zee</label>
+<label class="vink"><input type="checkbox" id="zee" checked>Toon ook de zee</label>
 <label class="vink"><input type="checkbox" id="raster" checked>Toon rasterlijnen</label>
-<p class="tip">Sleep om te draaien, scrol of knijp om te zoomen, tik op het water voor een extra golf. Spatie pauzeert.</p>
+<p class="tip">Sleep om te draaien, scrol of knijp om te zoomen, tik op het water voor een extra golf.</p>
 </aside>
 
 <script id="model">
@@ -142,7 +142,7 @@ const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').tex
 const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 'Verder'; };
 
 // ------------------------------------------------------------------ camera
-const START = {hoek: Math.atan2(-115, 20), kantel: Math.asin(85 / 144.36), zoom: 1};
+const START = {hoek: -42.8 * Math.PI / 180, kantel: 28.59 * Math.PI / 180, zoom: 1};
 const cam = {...START};
 const min3 = (a, b) => a.map((v, i) => v - b[i]);
 const kruis = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
@@ -152,7 +152,7 @@ const F = 1 / Math.tan(15 / 1.15 * Math.PI / 180);        // PyVista: 30 graden,
 function kijk() {
   const doek = $('doek'), asp = doek.clientWidth / doek.clientHeight || 1, zee = $('zee').checked;
   const doel = zee ? [59.5, 59.5, 0] : [60, 74, 0];
-  const d = 165 * (zee ? 1.6 : 1) * Math.max(1, 1.5 / asp) / cam.zoom, ck = Math.cos(cam.kantel);
+  const d = (zee ? 357 * Math.max(1, 1.1 / asp) : 165 * Math.max(1, 1.5 / asp)) / cam.zoom, ck = Math.cos(cam.kantel);
   const oog = [doel[0] + d * ck * Math.cos(cam.hoek), doel[1] + d * ck * Math.sin(cam.hoek), d * Math.sin(cam.kantel)];
   const v = norm(min3(doel, oog)), r = norm(kruis(v, [0, 0, 1])), o = kruis(r, v);
   const n = 1, f = 2000, A = (f + n) / (n - f), B = 2 * f * n / (n - f), X = F / asp;
@@ -222,13 +222,13 @@ void main(){ kleur = vec4(vec3(.62) * (.55 + .5 * max(dot(nor, normalize(vec3(-.
   const vaoM = gl.createVertexArray(), bufM = gl.createBuffer(); let aantalM = 0;
   gl.bindVertexArray(vaoM); gl.bindBuffer(gl.ARRAY_BUFFER, bufM);
   for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
-  bouwMuren = () => {                                     // zelfde blokken als make_walls() in Python
+  bouwMuren = () => {                                     // als make_walls() in Python; met zee dieper, zodat golfdalen de onderkant niet blootleggen
     const xl = x0 + WALL, xr = x1 - WALL - 1, yb = y0 + WALL, yt = y1 - WALL - 1;
     const xa = x0 - .5, xb = x1 - .5, ya = y0 - .5, yc = y1 - .5, d = [];
     const blokken = [[xa, xl, ya, yc], [xr, xb, ya, yc], [xl, xr, yt, yc], [xl, haven.o0 - .5, ya, yb], [haven.o1 - .5, xr, ya, yb]];
     for (const [a, b, c, e] of blokken) {
       if (b <= a) continue;
-      const lo = [a, c, -MUUR], hi = [b, e, MUUR];
+      const lo = [a, c, $('zee').checked ? -1.6 * MUUR : -MUUR], hi = [b, e, MUUR];
       for (let as = 0; as < 3; as++) for (const kant of [0, 1]) {
         const n = [0, 0, 0], i = (as + 1) % 3, j = (as + 2) % 3; n[as] = kant ? 1 : -1;
         for (const [s, t] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
@@ -306,6 +306,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.target.closest('button,input')) { e.preventDefault(); zetPauze(!loopt); }
 });
 for (const id in schuif) $(id).addEventListener('input', () => pas(id));
+$('zee').addEventListener('change', () => bouwMuren());
 $('pauze').onclick = () => zetPauze(!loopt);
 $('opnieuw').onclick = () => { haven.reset(); zetPauze(true); };
 $('camera').onclick = () => Object.assign(cam, START);
