@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a22);--laag:light-dark(#dcecf7,#16303f);--hoog:light-dark(#f7fbff,#0c1a22);--ink:light-dark(#0b2a44,#e4eef2);--soft:light-dark(#435a6d,#a6bcc8);--line:light-dark(#c9d3da,#2b4250);--accent:light-dark(#b8321f,#ff8d79);--on:light-dark(#fff,#0c1a22)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a22);--laag:light-dark(#dcecf7,#16303f);--hoog:light-dark(#f7fbff,#0c1a22);--ink:light-dark(#0b2a44,#e4eef2);--soft:light-dark(#435a6d,#a6bcc8);--line:light-dark(#c9d3da,#2b4250);--accent:light-dark(#b8321f,#ff8d79)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -23,7 +23,6 @@ aside{border-left:1px solid var(--line);padding:20px 24px;overflow-y:auto;displa
 aside>*{flex:none}
 .knoppen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 button{font:inherit;font-weight:600;min-height:44px;border:1.5px solid var(--accent);border-radius:6px;background:none;color:var(--accent);cursor:pointer;padding:4px 8px;line-height:1.15}
-#val{background:var(--accent);color:var(--on)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .regel{display:grid;grid-template-columns:1fr auto;align-items:baseline}
 .regel label{font-weight:600}
@@ -32,11 +31,12 @@ input[type=range]{grid-column:1/-1;width:100%;height:30px;margin:0;accent-color:
 .vinken{display:grid}
 .vink{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer;line-height:1.2}
 input[type=checkbox]{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.tip{margin:0;font-size:14px;color:var(--soft)}
 @media(max-width:820px){
 body{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 header{left:16px;top:14px;right:16px}header p{font-size:14px}
 aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;max-height:48vh;font-size:14px}
-.knoppen,.vinken{grid-column:1/-1}.knoppen{grid-template-columns:repeat(3,1fr)}
+.knoppen,.vinken,.tip{grid-column:1/-1}.knoppen{grid-template-columns:repeat(3,1fr)}
 }
 </style>
 </head>
@@ -64,6 +64,7 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 <label class="vink"><input type="checkbox" id="anker" checked>Bal zacht verankerd</label>
 <label class="vink"><input type="checkbox" id="nietlin" checked>Niet-lineaire golven</label>
 </div>
+<p class="tip">Sleep om te draaien, scrol of knijp om te zoomen.</p>
 </aside>
 
 <script id="model">
@@ -289,7 +290,7 @@ const p = maakParams(), sim = maakSimulatie(p), {water, stil, bal} = sim;
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nl = (v, d) => v.toLocaleString('nl-NL', {minimumFractionDigits: d, maximumFractionDigits: d});
 const teken2 = v => (Math.abs(v) < .005 ? '' : v < 0 ? '−' : '+') + nl(Math.abs(v), 2);
-let loopt = !rustig, snelheid = 1, K = 1, inlopen = 0, melding = '';
+let loopt = !rustig, snelheid = 1, K = 1, melding = '';
 
 // uitsnede van het bassin die in beeld is
 const xl = Math.max(2, p.x0 - 6), xr = Math.min(p.L - p.spongeX, p.x0 + 8), ym = p.W / 2;
@@ -306,7 +307,6 @@ const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
 const graad = Math.PI / 180;
 // standaardcamera: hele bak in beeld, gericht op de rustplek van de bal
 const CAM = {doel: [p.x0, ym, -.1], d: 21.37, hoek: -121.73 * graad, kantel: 20.01 * graad, zoom: 1, F: 1 / Math.tan(22.5 * graad)};
-let modus = 'stil';                                       // begin: vlak water, bal in rust
 const cam = {...CAM};
 function kijk() {
   const doek = $('doek'), asp = doek.clientWidth / doek.clientHeight || 1, F = cam.F, X = F / asp;
@@ -335,10 +335,10 @@ const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 
 const cameraTerug = () => Object.assign(cam, CAM);
 const kleur = {cmax: .002, helling: .02};
 const begin = m => {
-  modus = m; melding = '';
+  melding = '';
   if (m === 'stil') { zet('amp', 0); zet('vergroting', 1); }
   else { if (!p.amp) zet('amp', .1); if (K === 1) zet('vergroting', 3); }
-  sim.reset(0); inlopen = m === 'stil' ? 0 : 10;
+  sim.reset(0);                                           // vanuit vlak water; golven rollen vanzelf binnen
   kleur.cmax = .002; kleur.helling = .02;
   cameraTerug(); zetPauze(true);
 };
@@ -446,8 +446,10 @@ void main(){
       if (Math.hypot(xl + i * ddx - bal.pos[0], yl + j * ddy - bal.pos[1]) > 1.3 * bal.R) { s1[n] = Math.hypot(hx[k], hy[k]); s2[n++] = Math.abs(toon[k]); }
     }
     // kleur- en schaduwschaal passen zich aan: snel omhoog, langzaam omlaag
-    kleur.helling = Math.max(p92(s1, n), .985 * kleur.helling, .01);
-    kleur.cmax = Math.max(p92(s2, n), .985 * kleur.cmax, .002);
+    // met golven een ondergrens, zodat de eerste rimpels van het golffront niet fel oplichten
+    const alleen = $('alleen').checked;
+    kleur.helling = Math.max(p92(s1, n), .985 * kleur.helling, .01, .3 * p.amp);
+    kleur.cmax = Math.max(p92(s2, n), .985 * kleur.cmax, .002, alleen ? 0 : .7 * p.amp);
     const g = K * Math.min(Math.max(.3 / (K * kleur.helling), 1), 12);
     for (let k = 0; k < aantal; k++) {
       data[4 * k] = hoogteZ(e[k]); data[4 * k + 1] = toon[k] / (1.2 * kleur.cmax); data[4 * k + 2] = -g * hx[k]; data[4 * k + 3] = -g * hy[k];
@@ -532,17 +534,14 @@ const start = staat => {                                  // instellingen overle
   sim.reset(0); zetPauze(loopt);
   let toen = 0, tegoed = 0;
   requestAnimationFrame(function beeld(nu) {
-    const vooruit = inlopen > 0 && water.t < inlopen;     // eerst laten inlopen, zodat de golven er al zijn
-    if (loopt || vooruit) tegoed = vooruit ? 1e3 : tegoed + Math.min(.05, (nu - toen) / 1000) / p.dt * snelheid;
+    if (loopt) tegoed += Math.min(.05, (nu - toen) / 1000) / p.dt * snelheid;
     toen = nu;
-    for (const t0 = performance.now(); tegoed >= 1 && performance.now() - t0 < 14; tegoed--) {
-      sim.stap(); if (vooruit && water.t >= inlopen) { inlopen = 0; tegoed = 0; }
-    }
+    for (const t0 = performance.now(); tegoed >= 1 && performance.now() - t0 < 14; tegoed--) sim.stap();
     if (tegoed > 3) tegoed = 0;                           // te traag: niet inhalen
     if (!Number.isFinite(bal.pos[2] + water.eta[0]) || Math.abs(bal.pos[2]) > 20) {
-      sim.reset(0); inlopen = modus === 'golven' ? 10 : 0; melding = 'De golven werden instabiel; opnieuw gestart.';
+      sim.reset(0); melding = 'De golven werden instabiel; opnieuw gestart.';
     }
-    $('tijd').textContent = `t = ${nl(water.t, 1)} s` + (vooruit ? ', golven lopen in' : '') + (melding ? '. ' + melding : '');
+    $('tijd').textContent = `t = ${nl(water.t, 1)} s` + (melding ? '. ' + melding : '');
     $('stand').textContent = `Bal: x ${nl(bal.pos[0], 2)} m, hoogte ${teken2(bal.pos[2])} m, ${nl(100 * bal.frac, 0)}% onder water`;
     $('schaal').textContent = `Kleur: ${$('alleen').checked ? 'golven van de bal' : 'waterhoogte'}, ±${nl(1000 * kleur.cmax, 0)} mm`;
     teken();
