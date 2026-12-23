@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Golven in een haven</title>
-<meta name="claude:search" content="Interactieve 3D-golfsimulatie van zes havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins of een voorhaven. Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
+<meta name="claude:search" content="Interactieve 3D-golfsimulatie van zeven havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins, een voorhaven, en de echte haven van Scheveningen. Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -17,6 +17,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 canvas:active{cursor:grabbing}
 header{position:absolute;left:24px;top:20px;right:24px;pointer-events:none}
 h1{font-size:clamp(24px,3.4vw,40px);line-height:1.05;font-weight:800;margin:0 0 6px}
+header{text-shadow:0 0 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}
 header p{margin:0;color:var(--soft);font-variant-numeric:tabular-nums}
 #fout{position:absolute;inset:40% 24px auto;margin:0}
 aside{border-left:1px solid var(--line);padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
@@ -30,6 +31,7 @@ button{font:inherit;font-weight:600;min-height:44px;border:1.5px solid var(--wat
 input[type=range]{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--water);cursor:pointer}
 .vink{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer}
 select{grid-column:1/-1;width:100%;min-height:44px;margin-top:6px;padding:4px 10px;font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1.5px solid var(--water);border-radius:6px;cursor:pointer}
+.tip a{color:var(--water)}.regel[hidden]{display:none}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--water)}
 .tip{margin:0;font-size:14px;color:var(--soft)}
 @media(max-width:820px){
@@ -56,25 +58,30 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 <div class="regel"><label for="hoogte">Golfhoogte op zee</label><output id="hoogte-uit"></output><input type="range" id="hoogte" min="0" max="3" step="0.1" value="1.5"></div>
 <div class="regel"><label for="breedte">Havenopening</label><output id="breedte-uit"></output><input type="range" id="breedte" min="10" max="200" step="10" value="50"></div>
 <div class="regel"><label for="tempo">Snelheid</label><output id="tempo-uit"></output><input type="range" id="tempo" min="1" max="32" step="1" value="8"></div>
-<label class="vink"><input type="checkbox" id="zee" checked>Toon ook de zee</label>
 <label class="vink"><input type="checkbox" id="raster" checked>Toon rasterlijnen</label>
 <p class="tip">Sleep om te draaien, scrol of knijp om te zoomen, tik op het water voor een extra golf. Eén ruitje is 20 bij 20 m.</p>
+<p class="tip" id="bron" hidden><a href="https://www.openstreetmap.org/copyright"></a></p>
 </aside>
 
 <script id="model">
 // ------------------------------------------------------------------ havens
 // Maten in cellen (1 cel = 5 m), o = breedte van de opening. De golven komen van onderen (kleine y).
-//   blok:   rechthoek [x0, x1, y0, y1] van cellen; 'land' = kust, 'los' = staat los in zee
+//   blok:   rechthoek [x0, x1, y0, y1] van cellen; 'land' = kust
 //   lijn:   muur van 3 cellen dik langs een reeks punten (voor ronde vormen)
+//   kust:   echte kustlijn, land ligt erachter (grote y); hoofden: veelhoeken van havenhoofden
 //   bassin: veelhoek rond het water dat bij de haven hoort
 const recht = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 const bak = (x0, x1, y0, y1, m, o) => [                  // rechthoekige havenkom, opening onder met midden m
   [x0, m - o / 2, y0, y0 + 3], [m + o / 2, x1, y0, y0 + 3], [x0, x1, y1 - 3, y1], [x0, x0 + 3, y0, y1], [x1 - 3, x1, y0, y1]];
+// Scheveningen: kustlijn en havenhoofden in meters, x,y achter elkaar. Gedraaid zodat de zee (noordwesten)
+// onder ligt; noordoost is links. Bron: OpenStreetMap-bijdragers (ODbL), vereenvoudigd tot op 1 m.
+const SCH_KUST = [-1112,-313,-1076,-311,-1030,-307,-977,-306,-910,-310,-853,-316,-784,-329,-596,-347,-478,-361,-399,-376,-347,-394,-299,-418,-251,-469,-318,-556,-330,-588,-334,-607,-331,-624,-298,-730,-290,-739,-283,-743,-266,-738,-261,-731,-260,-718,-268,-698,-287,-666,-297,-628,-299,-614,-298,-602,-294,-590,-258,-534,-194,-440,-190,-436,-181,-437,-158,-449,-135,-457,-120,-454,-118,-451,-119,-446,-122,-443,-143,-439,-157,-431,-168,-417,-174,-405,-191,-226,-146,-193,-135,-181,-88,-184,-81,-180,-77,-174,-75,-124,-143,-17,-141,23,-144,26,-150,27,-152,23,-153,-11,-561,12,-553,151,-213,132,-208,133,-186,151,-180,160,-174,298,-185,313,-190,315,-552,335,-548,419,239,376,256,347,248,335,248,316,243,291,239,283,234,280,194,281,183,277,174,277,116,280,116,271,109,271,110,298,-122,311,-133,310,-133,312,-135,312,-150,296,-156,232,-158,166,-161,163,-162,138,-159,134,-155,130,-147,128,-151,83,-145,71,-135,67,-99,65,-92,66,-84,76,-82,82,-73,135,-74,154,-51,167,-37,171,-24,172,4,167,24,155,29,131,35,118,53,94,67,84,85,77,84,59,59,25,195,-72,139,-149,33,-81,-1,-126,-2,-179,5,-187,13,-188,17,-187,24,-197,49,-223,78,-250,97,-275,67,-418,57,-432,44,-443,30,-450,13,-453,9,-455,7,-460,12,-465,17,-465,42,-459,48,-462,58,-454,65,-456,67,-468,66,-494,55,-572,49,-606,26,-660,25,-672,18,-685,-53,-782,-89,-837,-102,-853,-122,-871,-140,-890,-141,-905,-136,-913,-129,-917,-120,-918,-111,-914,-104,-906,38,-714,65,-656,72,-631,93,-487,94,-476,232,-436,594,-393,637,-389,673,-388,748,-375,798,-372,797,-391,804,-397,809,-394,810,-379,934,-398];
+const SCH_HOOFDEN = [[-266,-738,-283,-743,-290,-739,-298,-730,-331,-624,-334,-607,-325,-573,-318,-556,-285,-512,-236,-453,-192,-397,-187,-386,-186,-387,-186,-392,-189,-401,-300,-554,-310,-569,-315,-582,-319,-612,-317,-632,-286,-727,-281,-731,-275,-729,-273,-722,-279,-702,-295,-677,-310,-630,-312,-612,-311,-598,-304,-572,-295,-558,-194,-421,-175,-422,-160,-438,-147,-446,-125,-453,-122,-452,-121,-447,-123,-445,-144,-441,-158,-433,-166,-425,-176,-406,-179,-392,-200,-174,-191,-226,-174,-405,-168,-417,-157,-431,-143,-439,-122,-443,-119,-446,-118,-451,-120,-454,-135,-457,-158,-449,-181,-437,-190,-436,-194,-440,-258,-534,-294,-590,-298,-602,-299,-614,-297,-628,-287,-666,-268,-698,-260,-718,-261,-731], [88,-419,92,-455,93,-487,72,-631,65,-656,52,-685,38,-714,-111,-914,-120,-918,-129,-917,-136,-913,-141,-905,-141,-898,-140,-890,-122,-871,-102,-853,-89,-837,-53,-782,18,-685,25,-672,26,-660,49,-606,66,-494,67,-468,65,-456,58,-454,48,-462,42,-459,12,-465,7,-460,9,-455,13,-453,30,-450,44,-443,57,-432,67,-418,97,-275,104,-264,70,-419,59,-434,45,-445,31,-452,13,-455,10,-459,12,-462,26,-460,41,-454,62,-440,75,-441,77,-457,75,-485,57,-605,46,-647,28,-687,11,-714,-94,-858,-116,-876,-130,-898,-130,-901,-125,-906,-118,-904,25,-706,41,-678,56,-638,67,-589,83,-471,78,-415,79,-408,84,-409]];
 const HAVENS = {
   vierkant: {naam: 'Vierkante haven', maat: '370 × 310 m', o: 10, max: 40,
     vorm: o => ({blok: bak(20, 100, 40, 108, 60, o), bassin: recht(22.5, 96.5, 42.5, 104.5)})},
   golfbreker: {naam: 'Haven met losse golfbreker', maat: '370 × 310 m', o: 20, max: 40,
-    vorm: o => ({blok: [...bak(20, 100, 40, 108, 60, o), [50 - o / 2, 70 + o / 2, 20, 23, 'los']], bassin: recht(22.5, 96.5, 42.5, 104.5)})},
+    vorm: o => ({blok: [...bak(20, 100, 40, 108, 60, o), [50 - o / 2, 70 + o / 2, 20, 23]], bassin: recht(22.5, 96.5, 42.5, 104.5)})},
   pieren: {naam: 'Kusthaven met twee pieren', maat: '450 × 330 m', o: 16, max: 40,
     vorm: o => {
       const pier = kant => Array.from({length: 25}, (_, i) => {
@@ -95,6 +102,21 @@ const HAVENS = {
     vorm: o => ({blok: [...bak(8, 112, 36, 116, 60, o), [31, 37, 72, 113], [57, 63, 72, 113], [83, 89, 72, 113]], bassin: recht(10.5, 108.5, 38.5, 112.5)})},
   voorhaven: {naam: 'Voorhaven met binnenhaven', maat: '370 × 380 m', o: 12, max: 24,
     vorm: o => ({blok: [...bak(20, 100, 34, 116, 39, o), [20, 81 - o / 2, 70, 73], [81 + o / 2, 100, 70, 73]], bassin: recht(22.5, 96.5, 36.5, 112.5)})},
+  // echte haven: groter rooster, vaste opening; het strand ernaast dempt de golven
+  scheveningen: {naam: 'Scheveningen', maat: 'ongeveer 800 × 850 m', o: 0, max: 0, rand: 124, mond: -54,
+    bron: 'Contouren: © OpenStreetMap-bijdragers',
+    vorm: () => {
+      const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 82, l[2 * i + 1] / 5 + 126]);
+      return {blok: [], kust: cel(SCH_KUST), hoofden: SCH_HOOFDEN.map(cel), strand: [[-300, 15], [106, 500]],
+        bassin: cel([-180, -447, 85, -452, 500, -300, 500, 500, -700, 500, -700, -250, -200, -380])};
+    }},
+};
+// Rijen van een veelhoek: per y de x-waarden waar de rand gekruist wordt
+const kruisingen = (p, y) => {
+  const uit = [];
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+    if ((p[i][1] > y) !== (p[j][1] > y)) uit.push((p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]);
+  return uit.sort((a, b) => a - b);
 };
 const binnenVeelhoek = (p, x, y) => {
   let in_ = false;
@@ -120,7 +142,8 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
     h.opening = breedte;
     const v = HAVENS[h.soort].vorm(breedte), schuif = p => [p[0] + rand, p[1] + rand];
     h.vorm = {blok: v.blok.map(([a, b, c, d, wat]) => [Math.max(a + rand, 0), Math.min(b + rand, N), Math.max(c + rand, 0), Math.min(d + rand, N), wat]),
-      lijn: (v.lijn || []).map(l => l.map(schuif)), bassin: v.bassin.map(schuif)};
+      lijn: (v.lijn || []).map(l => l.map(schuif)), bassin: v.bassin.map(schuif),
+      kust: v.kust && v.kust.map(schuif), hoofden: (v.hoofden || []).map(l => l.map(schuif))};
     h.water.fill(1);
     for (const [a, b, c, d] of h.vorm.blok) for (let y = c; y < d; y++) for (let x = a; x < b; x++) h.water[y * N + x] = 0;
     for (const l of h.vorm.lijn) for (let i = 1; i < l.length; i++) {
@@ -131,11 +154,22 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
           if (Math.hypot(x - ax - t * bx, y - ay - t * by) <= 1.5) h.water[y * N + x] = 0;
         }
     }
+    if (h.vorm.kust) {
+      const p = [...h.vorm.kust, [1e4, 1e4], [-1e4, 1e4]];
+      for (const q of [p, ...h.vorm.hoofden]) for (let y = 0; y < N; y++) {
+        const s = kruisingen(q, y);
+        for (let i = 0; i + 1 < s.length; i += 2) for (let x = Math.max(Math.ceil(s[i]), 0); x <= Math.min(s[i + 1], N - 1); x++) h.water[y * N + x] = 0;
+      }
+    }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const k = y * N + x, kant = Math.min(x, y, N - 1 - x, N - 1 - y);
       h.bassin[k] = h.water[k] && binnenVeelhoek(h.vorm.bassin, x, y) ? 1 : 0;
       demping[k] = (kant < SPONGE ? sponsKracht * ((SPONGE - kant) / SPONGE) ** 2 : 0) + (h.water[k] ? 0.003 : 0);
       if (!h.water[k]) h.u[k] = vorig[k] = 0;
+    }
+    for (const [a, b] of v.strand || []) for (let x = Math.max(a + rand, 0); x < Math.min(b + rand, N); x++) {
+      let y = 0; while (y < N && h.water[y * N + x]) y++;     // eerste land vanuit zee: strand, golven lopen daar dood
+      for (let i = 1; i <= 16 && y - i >= 0; i++) demping[(y - i) * N + x] += 0.35 * (1 - i / 17) ** 2;
     }
   };
   h.zetHaven = (soort, breedte) => { h.soort = soort; h.reset(); h.zetOpening(breedte); };
@@ -144,7 +178,7 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
   };
   // Bronsterkte voor een inkomende vlakke golf met amplitude a bij de havenmond. Een lijnbron
   // zendt amplitude/(2·omega) uit; onderweg gaat er iets verloren aan de lichte wrijving (0.003).
-  h.zetGolf = a => { h.amplitude = 2 * omega() * a * Math.exp(0.0015 * (40 + rand - SRC_Y) / C); };
+  h.zetGolf = a => { h.amplitude = 2 * omega() * a * Math.exp(0.0015 * ((HAVENS[h.soort].mond ?? 40) + rand - SRC_Y) / C); };
   h.stap = () => {
     const {u, water: w} = h, om = omega();
     for (let y = 0; y < N; y++) {
@@ -181,8 +215,9 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
 {
 const $ = id => document.getElementById(id);
 const RAND = 60, SPONS = 28;                              // extra zee rondom; de sponsrand blijft buiten beeld
-const haven = maakHaven({rand: RAND, SPONGE: SPONS, sponsKracht: .8, SRC_Y: SPONS});
-const {N} = haven;
+let haven, N;
+const nieuweHaven = rand => { haven = maakHaven({rand, SPONGE: SPONS, sponsKracht: .8, SRC_Y: SPONS}); N = haven.N; };
+nieuweHaven(RAND);
 // Schaal: 1 cel = 5 m. Bij 10 m waterdiepte lopen lange golven met c = √(g·h) = 9,9 m/s.
 const CEL = 5, DIEPTE = 10, SEC = CEL / Math.sqrt(9.81 * DIEPTE);   // SEC = seconden per tijdseenheid
 const HOOG = 15, Z = HOOG / CEL;                          // hoogtes 15x uitvergroot; Z = getekende cellen per meter
@@ -201,8 +236,12 @@ const schuif = {
 // Andere haven: begint met vlak water; met eigen = true krijgt hij zijn eigen openingsbreedte
 const kiesHaven = eigen => {
   const s = HAVENS[$('soort').value], b = $('breedte');
+  if (N !== 120 + 2 * (s.rand ?? RAND)) nieuweHaven(s.rand ?? RAND);
   b.max = s.max * CEL; if (eigen) b.value = s.o * CEL;
-  haven.zetHaven($('soort').value, b.value / CEL); hoogste = 0; pas('breedte');
+  b.parentElement.hidden = !s.max;                        // een echte haven heeft een vaste opening
+  haven.zetHaven($('soort').value, b.value / CEL); hoogste = 0;
+  for (const id of ['breedte', 'lengte', 'hoogte']) pas(id);
+  $('bron').hidden = !s.bron; $('bron').firstChild.textContent = s.bron || '';
   $('maten').textContent = `Haven ${s.maat}, ${DIEPTE} m diep, muren ${nl(MUUR / Z, 0)} m boven water. Hoogtes ${HOOG}× uitvergroot.`;
 };
 const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').textContent = schuif[id][1](v); };
@@ -217,11 +256,8 @@ const punt = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
 const F = 1 / Math.tan(15 / 1.15 * Math.PI / 180);        // PyVista: 30 graden, zoom 1.15
 function kijk() {
-  const doek = $('doek'), asp = doek.clientWidth / doek.clientHeight || 1, zee = $('zee').checked;
-  const p = haven.vorm.bassin, xs = p.map(q => q[0]), ys = p.map(q => q[1]);
-  const xa = Math.min(...xs), xb = Math.max(...xs), ya = Math.min(...ys), yb = Math.max(...ys);
-  const doel = zee ? [(N - 1) / 2, (N - 1) / 2, 0] : [(xa + xb) / 2, (ya + yb) / 2, 0];
-  const d = (zee ? 440 * Math.max(1, 1.35 / asp) : 165 * Math.max(1, (xb - xa + yb - ya) / 136) * Math.max(1, 1.5 / asp)) / cam.zoom, ck = Math.cos(cam.kantel);
+  const doek = $('doek'), asp = doek.clientWidth / doek.clientHeight || 1, doel = [(N - 1) / 2, (N - 1) / 2, 0];
+  const d = 440 * (N - 2 * SPONS) / 184 * Math.max(1, 1.35 / asp) / cam.zoom, ck = Math.cos(cam.kantel);
   const oog = [doel[0] + d * ck * Math.cos(cam.hoek), doel[1] + d * ck * Math.sin(cam.hoek), d * Math.sin(cam.kantel)];
   const v = norm(min3(doel, oog)), r = norm(kruis(v, [0, 0, 1])), o = kruis(r, v);
   const n = 1, f = 2000, A = (f + n) / (n - f), B = 2 * f * n / (n - f), X = F / asp;
@@ -249,11 +285,11 @@ if (!gl) $('fout').hidden = false; else {
   };
   // Wateroppervlak: hoogte per cel uit een textuur (r = u, g = water of muur)
   const water = prog(`
-uniform highp sampler2D veld; uniform mat4 mvp; uniform float zs;
+uniform highp sampler2D veld; uniform mat4 mvp; uniform float zs; uniform int n;
 out vec3 pos, nor; out float hoogte;
-float h(ivec2 q, float eigen){ q = clamp(q, ivec2(0), ivec2(${N - 1})); vec2 s = texelFetch(veld, q, 0).rg; return s.g > .5 ? s.r : eigen; }
+float h(ivec2 q, float eigen){ q = clamp(q, ivec2(0), ivec2(n - 1)); vec2 s = texelFetch(veld, q, 0).rg; return s.g > .5 ? s.r : eigen; }
 void main(){
-  ivec2 q = ivec2(gl_VertexID % ${N}, gl_VertexID / ${N});
+  ivec2 q = ivec2(gl_VertexID % n, gl_VertexID / n);
   hoogte = texelFetch(veld, q, 0).r;
   pos = vec3(vec2(q), hoogte * zs);
   nor = vec3(h(q-ivec2(1,0),hoogte)-h(q+ivec2(1,0),hoogte), h(q-ivec2(0,1),hoogte)-h(q+ivec2(0,1),hoogte), 2./zs);
@@ -282,29 +318,43 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
   gl.bindVertexArray(vaoM); gl.bindBuffer(gl.ARRAY_BUFFER, bufM);
   for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
 
+  const driehoeken = punten => {                          // oren afknippen; punten tegen de klok in
+    const p = punten.slice(), uit = [], z = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    while (p.length > 3) {
+      let i = p.findIndex((b, i) => {
+        const a = p[(i + p.length - 1) % p.length], c = p[(i + 1) % p.length];
+        return z(a, b, c) > 1e-9 && !p.some(q => q !== a && q !== b && q !== c && z(a, b, q) >= 0 && z(b, c, q) >= 0 && z(c, a, q) >= 0);
+      });
+      const leeg = i < 0; if (leeg) i = p.findIndex((b, i) => Math.abs(z(p[(i + p.length - 1) % p.length], b, p[(i + 1) % p.length])) <= 1e-9);
+      if (i < 0) break;
+      if (!leeg) uit.push([p[(i + p.length - 1) % p.length], p[i], p[(i + 1) % p.length]]);
+      p.splice(i, 1);
+    }
+    if (p.length === 3) uit.push(p);
+    return uit;
+  };
+
   bouwMuren = () => {
-    const zee = $('zee').checked, {water: nat, bassin, vorm} = haven;
-    // wateroppervlak: de hele zichtbare zee, of alleen de vakjes van de haven tot aan de muren
+    const {water: nat, vorm} = haven;
+    // wateroppervlak: alle zichtbare vakjes waar water aan grenst
     const idx = [], lo = SPONS, hi = N - SPONS - 1;
     for (let y = lo; y < hi; y++) for (let x = lo; x < hi; x++) {
       const k = y * N + x, h = [k, k + 1, k + N, k + N + 1];
-      if (zee ? h.some(q => nat[q]) : h.some(q => bassin[q]) && h.every(q => bassin[q] || !nat[q])) idx.push(k, k + 1, k + N, k + 1, k + N + 1, k + N);
+      if (h.some(q => nat[q])) idx.push(k, k + 1, k + N, k + 1, k + N + 1, k + N);
     }
-    gl.bindVertexArray(vaoW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.DYNAMIC_DRAW); aantalW = idx.length;
+    gl.bindVertexArray(vaoW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.DYNAMIC_DRAW); aantalW = idx.length;
     // muurcellen langs het water krijgen in beeld de hoogte van hun buren, zodat het water tot de muur doorloopt
     muurrand = [];
     for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
       const k = y * N + x; if (nat[k]) continue;
-      const b = [k - 1, k + 1, k - N, k + N, k - N - 1, k - N + 1, k + N - 1, k + N + 1].filter(q => nat[q] && (zee || bassin[q]));
+      const b = [k - 1, k + 1, k - N, k + N, k - N - 1, k - N + 1, k + N - 1, k + N + 1].filter(q => nat[q]);
       if (b.length) muurrand.push([k, b]);
     }
-    // muren als blokken; met zee dieper, zodat golfdalen de onderkant niet blootleggen
-    const zo = zee ? -1.6 * MUUR : -MUUR, muren = [], land = [];
+    // muren als blokken, dieper dan in Python, zodat golfdalen de onderkant niet blootleggen
+    const zo = -1.6 * MUUR, muren = [], land = [];
     const vlak = (d, p, n) => { for (const i of [0, 1, 2, 0, 2, 3]) d.push(...p[i], ...(n.length === 4 ? n[i] : n)); };
-    const xs = vorm.bassin.map(q => q[0]), ys = vorm.bassin.map(q => q[1]);
-    const kader = zee ? [lo, hi, lo, hi] : [Math.min(...xs) - 6, Math.max(...xs) + 6, Math.min(...ys) - 6, Math.max(...ys) + 12];
+    const kader = [lo, hi, lo, hi];
     for (const [x0, x1, y0, y1, wat] of vorm.blok) {
-      if (wat === 'los' && !zee) continue;
       let a = x0 - .5, b = x1 - .5, c = y0 - .5, e = y1 - .5;
       if (wat === 'land') { a = Math.max(a, kader[0]); b = Math.min(b, kader[1]); c = Math.max(c, kader[2]); e = Math.min(e, kader[3]); }
       if (b <= a) continue;
@@ -312,6 +362,25 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
       vlak(d, [[a,c,t],[b,c,t],[b,e,t],[a,e,t]], [0, 0, 1]);
       vlak(d, [[a,c,zo],[b,c,zo],[b,c,t],[a,c,t]], [0, -1, 0]); vlak(d, [[a,e,zo],[b,e,zo],[b,e,t],[a,e,t]], [0, 1, 0]);
       vlak(d, [[a,c,zo],[a,e,zo],[a,e,t],[a,c,t]], [-1, 0, 0]); vlak(d, [[b,c,zo],[b,e,zo],[b,e,t],[b,c,t]], [1, 0, 0]);
+    }
+    const veelhoek = (d, p, top, zijkant = () => d) => {                     // willekeurige vorm: bovenkant in driehoeken plus zijkanten
+      let opp = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; opp += a[0] * b[1] - b[0] * a[1]; });
+      if (opp < 0) p = p.slice().reverse();
+      for (const [a, b, c] of driehoeken(p)) for (const q of [a, b, c]) d.push(q[0], q[1], top, 0, 0, 1);
+      p.forEach((a, i) => {
+        const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L > 1e-9) vlak(zijkant(a, b), [[...a, zo], [...b, zo], [...b, top], [...a, top]], [(b[1] - a[1]) / L, (a[0] - b[0]) / L, 0]);
+      });
+    };
+    if (vorm.kust) {
+      const k = vorm.kust, snede = x => { const i = k.findIndex((q, j) => j && k[j - 1][0] <= x && q[0] > x), a = k[i - 1], b = k[i]; return [i, [x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])]]; };
+      const [i, a] = snede(lo), [j, b] = snede(hi);
+      const hx = vorm.hoofden.flat().map(q => q[0]), hy = vorm.hoofden.flat().map(q => q[1]);
+      const x0 = Math.min(...hx) - 1, x1 = Math.max(...hx) + 1, y1 = Math.max(...hy);
+      // rond de havenhoofden en de voorhaven zijn de zijkanten van steen, daarbuiten van zand
+      veelhoek(land, [a, ...k.slice(i, j), b, [hi, hi], [lo, hi]], MUUR - .5,
+        (p, q) => p[0] > x0 && q[0] > x0 && p[0] < x1 && q[0] < x1 && Math.max(p[1], q[1]) < y1 ? muren : land);
+      for (const p of vorm.hoofden) veelhoek(muren, p, MUUR);
     }
     for (const l of vorm.lijn) {                          // gebogen muur: strook van 3 cellen breed
       const m = l.length - 1, p = l.map((q, i) => {
@@ -335,7 +404,7 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  const veld = new Float32Array(N * N * 2);
+  let veld = new Float32Array(0);
   gl.enable(gl.DEPTH_TEST);
 
   teken = () => {
@@ -344,16 +413,17 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
     if (c.width !== b || c.height !== h) { c.width = b; c.height = h; }
     gl.viewport(0, 0, b, h);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (veld.length !== N * N * 2) veld = new Float32Array(N * N * 2);
     for (let k = 0; k < N * N; k++) { veld[2 * k] = haven.u[k]; veld[2 * k + 1] = haven.water[k]; }
     for (const [k, b] of muurrand) { let t = 0; for (const q of b) t += haven.u[q]; veld[2 * k] = t / b.length; veld[2 * k + 1] = 1; }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, N, N, 0, gl.RG, gl.FLOAT, veld);
     const k = kijk();
     gl.useProgram(water.p);
     gl.uniformMatrix4fv(water.u('mvp'), false, k.m);
-    gl.uniform1f(water.u('zs'), Z); gl.uniform3fv(water.u('oog'), k.oog);
+    gl.uniform1f(water.u('zs'), Z); gl.uniform1i(water.u('n'), N); gl.uniform3fv(water.u('oog'), k.oog);
     gl.uniform1f(water.u('raster'), $('raster').checked ? 1 : 0);
     gl.bindVertexArray(vaoW);
-    gl.drawElements(gl.TRIANGLES, aantalW, gl.UNSIGNED_SHORT, 0);
+    gl.drawElements(gl.TRIANGLES, aantalW, gl.UNSIGNED_INT, 0);
     gl.useProgram(muur.p);
     gl.uniformMatrix4fv(muur.u('mvp'), false, k.m);
     gl.bindVertexArray(vaoM);
@@ -391,7 +461,7 @@ doek.addEventListener('pointerup', e => {
   if (r[2] >= 0) return;
   const s = -k.oog[2] / r[2], x = k.oog[0] + s * r[0], y = k.oog[1] + s * r[1];
   const cel = Math.round(y) * N + Math.round(x);
-  if (x > SPONS && x < N - SPONS - 1 && y > SPONS && y < N - SPONS - 1 && (haven.bassin[cel] || $('zee').checked && haven.water[cel])) haven.druppel(x, y, 1.5);
+  if (x > SPONS && x < N - SPONS - 1 && y > SPONS && y < N - SPONS - 1 && haven.water[cel]) haven.druppel(x, y, 1.5);
 });
 doek.addEventListener('pointercancel', e => vingers.delete(e.pointerId));
 doek.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, {passive: false});
@@ -400,7 +470,6 @@ addEventListener('keydown', e => {
 });
 for (const id in schuif) $(id).addEventListener('input', () => pas(id));
 $('soort').addEventListener('change', () => { kiesHaven(true); zetPauze(true); });
-$('zee').addEventListener('change', () => bouwMuren());
 $('pauze').onclick = () => zetPauze(!loopt);
 $('opnieuw').onclick = () => { haven.reset(); zetPauze(true); };
 $('camera').onclick = () => Object.assign(cam, START);
@@ -408,7 +477,7 @@ $('standaard').onclick = () => { for (const id in schuif) { $(id).value = id ===
 
 // ------------------------------------------------------------------ starten
 for (const id in HAVENS) $('soort').add(new Option(HAVENS[id].naam, id));
-const velden = ['soort', ...Object.keys(schuif), 'zee', 'raster'];
+const velden = ['soort', ...Object.keys(schuif), 'raster'];
 const start = staat => {                                  // instellingen overleven een nieuwe versie van de pagina
   for (const id of velden) if (staat && id in staat) {
     if (id === 'breedte') $(id).max = HAVENS[$('soort').value].max * CEL;
