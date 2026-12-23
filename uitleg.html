@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>De wiskunde achter de golven</title>
+<meta name="description" content="Welke formules zitten er achter de simulaties van golven in een haven en een drijvende bal? Uitleg van de golfvergelijking en de Boussinesq-vergelijkingen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a22);--ink:light-dark(#0b2a44,#e4eef2);--soft:light-dark(#435a6d,#a6bcc8);--link:light-dark(#00608f,#58b7dc);--vlak:light-dark(#e9f3f9,#132a36);--lijn:light-dark(#c9dae5,#2a4453)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Overpass,"Helvetica Neue",Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:clamp(28px,6vw,72px) max(5vw,16px)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 16px;text-wrap:balance}
+h2{font-size:32px;line-height:1.15;font-weight:800;margin:64px 0 12px}
+h3{font-size:21px;line-height:1.25;margin:36px 0 6px}
+p,ul{margin:0 0 16px}ul{padding-left:22px}li{margin-bottom:6px}
+.kop{color:var(--soft)}
+a{color:var(--link)}
+:focus-visible{outline:3px solid var(--link);outline-offset:4px}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Noto Sans Math",math;font-size:1.08em}.v{font-weight:700}
+.formule{background:var(--vlak);border-radius:8px;padding:20px 16px;margin:18px 0 20px;overflow-x:auto}
+.formule math{font-size:1.15em;width:max-content;min-width:100%}
+figure{margin:24px 0;display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center}
+figure svg{width:100%;display:block}figcaption{color:var(--soft);font-size:16px}
+svg .cel{fill:none;stroke:var(--lijn);stroke-width:2}svg .buur{fill:light-dark(#8cc4e4,#2f7ba3)}svg .nu{fill:var(--link)}
+.tabel{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--lijn)}th{font-weight:600}
+.bron{margin-top:56px;color:var(--soft)}
+@media(max-width:560px){body{font-size:17px}figure{grid-template-columns:1fr}figure svg{max-width:200px}.formule math{font-size:1.05em}}
+</style>
+</head>
+<body>
+<main>
+<h1>De wiskunde achter de golven</h1>
+<p class="kop">De <a href="haven_golven.html">haven</a> rekent met één formule, de golfvergelijking. De <a href="ball_in_waves_3d.html">drijvende bal</a> gebruikt een uitgebreider model. Hier lees je hoe ze werken en waar ze ophouden te kloppen.</p>
+
+<h2>Golven in een haven</h2>
+<h3>De golfvergelijking</h3>
+<div class="formule"><math display="block"><mfrac><mrow><msup><mrow><mo>∂</mo></mrow><mrow><mn>2</mn></mrow></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mrow><mi>t</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></mfrac><mo>=</mo><msup><mrow><mi>c</mi></mrow><mrow><mn>2</mn></mrow></msup><mrow><mo>(</mo><mfrac><mrow><msup><mrow><mo>∂</mo></mrow><mrow><mn>2</mn></mrow></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></mfrac><mo>+</mo><mfrac><mrow><msup><mrow><mo>∂</mo></mrow><mrow><mn>2</mn></mrow></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mrow><mi>y</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></mfrac><mo>)</mo></mrow><mo>−</mo><mi>γ</mi><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac></math></div>
+<ul>
+<li><math><mi>u</mi></math> is de waterhoogte ten opzichte van stil water.</li>
+<li>Links van het isteken staat de versnelling van het water, omhoog of omlaag.</li>
+<li>De term met <math><msup><mrow><mi>c</mi></mrow><mrow><mn>2</mn></mrow></msup></math> meet hoe hol of bol het oppervlak is. Een kuil wordt omhoog geduwd en een bult omlaag. Zo plant een golf zich voort.</li>
+<li>De term met <math><mi>γ</mi></math> is een lichte wrijving.</li>
+</ul>
+
+<h3>Hoe snel loopt een golf?</h3>
+<p>In ondiep water hangt de snelheid alleen af van de waterdiepte <math><mi>h</mi></math>, hier 10 meter:</p>
+<div class="formule"><math display="block"><mi>c</mi><mo>=</mo><msqrt><mrow><mi>g</mi><mi>h</mi></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>9,81</mn><mo>×</mo><mn>10</mn></mrow></msqrt><mo>≈</mo><mn>9,9</mn><mspace width=".3em"/><mtext>m/s</mtext></math></div>
+<p>Een golf van 140 meter lang komt dus ongeveer elke 14 seconden langs.</p>
+
+<h3>Van formule naar computer</h3>
+<p>Het water is verdeeld in vakjes van 5 bij 5 meter en de tijd in stapjes van ongeveer 0,13 seconde. Voor elk vakje volgt de nieuwe hoogte uit de vorige twee hoogtes en die van de vier buren. Zonder de wrijving staat er:</p>
+<div class="formule"><math display="block"><msub><mrow><mi>u</mi></mrow><mrow><mtext>nieuw</mtext></mrow></msub><mo>=</mo><mn>2</mn><msub><mrow><mi>u</mi></mrow><mrow><mtext>nu</mtext></mrow></msub><mo>−</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>vorig</mtext></mrow></msub><mo>+</mo><msup><mrow><mrow><mo>(</mo><mfrac><mrow><mi>c</mi><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow></mfrac><mo>)</mo></mrow></mrow><mrow><mn>2</mn></mrow></msup><mrow><mo>(</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>links</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>rechts</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>boven</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>onder</mtext></mrow></msub><mo>−</mo><mn>4</mn><msub><mrow><mi>u</mi></mrow><mrow><mtext>nu</mtext></mrow></msub><mo>)</mo></mrow></math></div>
+<figure>
+<svg viewBox="0 0 156 156" role="img" aria-label="Een vakje met zijn vier buren">
+<path class="buur" d="M54 4h48v48H54zM54 104h48v48H54zM4 54h48v48H4zM104 54h48v48h-48z"/><path class="nu" d="M54 54h48v48H54z"/>
+<path class="cel" d="M3 3h150v150H3zM53 3v150M103 3v150M3 53h150M3 103h150"/>
+</svg>
+<figcaption>Het donkere vakje kijkt alleen naar zijn vier buren. Een golf kan per tijdstap dus niet te ver komen: de berekening blijft stabiel zolang <math><mfrac><mrow><mi>c</mi><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow></mfrac></math> kleiner is dan 0,707. Hier is dat 0,25.</figcaption>
+</figure>
+
+<h3>Muren, stranden en open zee</h3>
+<ul>
+<li><strong>Muren en kades:</strong> er stroomt geen water doorheen, dus <math><mo>∂</mo><mi>u</mi><mo>/</mo><mo>∂</mo><mi>n</mi><mo>=</mo><mn>0</mn></math>. De golf kaatst volledig terug.</li>
+<li><strong>Stranden en de rand van de zee:</strong> daar is de wrijving veel groter, zodat golven uitdoven.</li>
+<li><strong>De golven zelf:</strong> een lijn in zee beweegt op en neer als een sinus.</li>
+</ul>
+<p>Buiging om de havenhoofden, interferentie en resonantie zijn niet apart geprogrammeerd. Ze volgen vanzelf uit deze ene formule.</p>
+
+<h2>Een drijvende bal</h2>
+<h3>Het water</h3>
+<p>De golfbak rekent met de Boussinesq-vergelijkingen. Die houden de waterhoogte <math><mi>η</mi></math> en de stroomsnelheid <math><mi mathvariant="normal" class="v">u</mi></math> allebei bij. De eerste zegt dat er geen water verdwijnt:</p>
+<div class="formule"><math display="block"><mfrac><mrow><mo>∂</mo><mi>η</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mo>∇</mo><mo>·</mo><mrow><mo>[</mo><mrow><mo>(</mo><mi>h</mi><mo>+</mo><mi>η</mi><mo>)</mo></mrow><mi mathvariant="normal" class="v">u</mi><mo>]</mo></mrow><mo>=</mo><mn>0</mn></math></div>
+<p>De tweede is kracht = massa × versnelling, voor water:</p>
+<div class="formule"><math display="block"><mfrac><mrow><mo>∂</mo><mi mathvariant="normal" class="v">u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mrow><mo>(</mo><mi mathvariant="normal" class="v">u</mi><mo>·</mo><mo>∇</mo><mo>)</mo></mrow><mi mathvariant="normal" class="v">u</mi><mo>+</mo><mi>g</mi><mo>∇</mo><mi>η</mi><mo>=</mo><mfrac><mrow><msup><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow><mrow><mn>3</mn></mrow></mfrac><mo>∇</mo><mrow><mo>(</mo><mo>∇</mo><mo>·</mo><mfrac><mrow><mo>∂</mo><mi mathvariant="normal" class="v">u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>)</mo></mrow></math></div>
+<p>De term rechts zorgt dat korte golven langzamer lopen dan lange, zoals in het echt. Die term maakt het rekenen ook lastiger: de versnelling van elk vakje hangt af van alle andere. Daarom wordt elke tijdstap een groot stelsel vergelijkingen in één keer opgelost.</p>
+
+<h3>De bal</h3>
+<p>De bal volgt de wet van Newton:</p>
+<div class="formule"><math display="block"><mrow><mo>(</mo><mi>m</mi><mo>+</mo><msub><mrow><mi>m</mi></mrow><mrow><mtext>water</mtext></mrow></msub><mo>)</mo></mrow><mi mathvariant="normal" class="v">a</mi><mo>=</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>zwaarte</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>druk</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>weerstand</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>anker</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>golf</mtext></mrow></msub></math></div>
+<ul>
+<li><strong>Druk:</strong> de waterdruk, opgeteld over het natte deel van de bal. In stil water is dat precies de wet van Archimedes.</li>
+<li><strong>Meebewegend water</strong> <math><msub><mrow><mi>m</mi></mrow><mrow><mtext>water</mtext></mrow></msub></math><strong>:</strong> wie een bal door water duwt, versnelt ook het water eromheen. De bal lijkt daardoor zwaarder. In een golf duwt datzelfde water de bal juist mee; dat is <math><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>golf</mtext></mrow></msub></math>.</li>
+<li><strong>Weerstand:</strong> groeit met het kwadraat van het snelheidsverschil tussen bal en water.</li>
+<li><strong>Anker:</strong> een slappe veer die de bal op zijn plek houdt.</li>
+</ul>
+<p>Beweegt de bal op en neer, dan duwt hij water weg of laat hij ruimte vrij. Dat gaat terug in de eerste vergelijking, en zo maakt de bal zijn eigen ringgolven.</p>
+
+<h2>Waar het havenmodel ophoudt</h2>
+<p>In het havenmodel lopen alle golven even snel. In werkelijkheid geldt voor een golf met lengte <math><mi>L</mi></math>:</p>
+<div class="formule"><math display="block"><mi>c</mi><mo>=</mo><msqrt><mrow><mfrac><mrow><mi>g</mi></mrow><mrow><mi>k</mi></mrow></mfrac><mi>tanh</mi><mrow><mo>(</mo><mi>k</mi><mi>h</mi><mo>)</mo></mrow></mrow></msqrt><mspace width="1em"/><mtext>met</mtext><mspace width=".6em"/><mi>k</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mrow><mi>L</mi></mrow></mfrac></math></div>
+<p>Voor lange golven maakt dat weinig uit, voor korte wel:</p>
+<div class="tabel"><table>
+<thead><tr><th>Golflengte</th><th>In het model</th><th>In het echt</th><th>Verschil</th></tr></thead>
+<tbody>
+<tr><td>240 m</td><td>9,9 m/s</td><td>9,8 m/s</td><td>1% te snel</td></tr>
+<tr><td>140 m</td><td>9,9 m/s</td><td>9,6 m/s</td><td>3% te snel</td></tr>
+<tr><td>60 m</td><td>9,9 m/s</td><td>8,6 m/s</td><td>16% te snel</td></tr>
+<tr><td>40 m</td><td>9,9 m/s</td><td>7,6 m/s</td><td>31% te snel</td></tr>
+</tbody></table></div>
+<p style="margin-top:16px">Verder breken de golven niet en is de diepte overal gelijk. Ze buigen dus ook niet af boven ondiepe stukken. De simulatie laat goed zien hoe golven door een haven lopen, maar is niet bedoeld om echte golfhoogtes uit af te lezen.</p>
+
+<p class="bron">Gemaakt door <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. Bekijk ook <a href="./">beide simulaties</a> of de <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">broncode op GitHub</a>.</p>
+</main>
+<script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
+if(/\.github\.io$/.test(location.hostname)){window.goatcounter={path:location.pathname};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}
+</script>
+</body>
+</html>
