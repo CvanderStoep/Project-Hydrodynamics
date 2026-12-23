@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Golven in een haven</title>
-<meta name="claude:search" content="Interactieve 3D-golfsimulatie van zeven havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins, een voorhaven, en de echte haven van Scheveningen. Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
+<meta name="claude:search" content="Interactieve 3D-golfsimulatie van acht havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins, een voorhaven, en de echte havens van Scheveningen en Nydri (Lefkada). Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -69,6 +69,7 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 //   blok:   rechthoek [x0, x1, y0, y1] van cellen; 'land' = kust
 //   lijn:   muur van 3 cellen dik langs een reeks punten (voor ronde vormen)
 //   kust:   echte kustlijn, land ligt erachter (grote y); hoofden: veelhoeken van havenhoofden
+//   land:   veelhoeken van land, geknipt op het zichtbare deel; oever: demping in de 6 cellen langs de kant
 //   bassin: veelhoek rond het water dat bij de haven hoort
 const recht = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 const bak = (x0, x1, y0, y1, m, o) => [                  // rechthoekige havenkom, opening onder met midden m
@@ -77,6 +78,11 @@ const bak = (x0, x1, y0, y1, m, o) => [                  // rechthoekige havenko
 // onder ligt; noordoost is links. Bron: OpenStreetMap-bijdragers (ODbL), vereenvoudigd tot op 1 m.
 const SCH_KUST = [-1112,-313,-1076,-311,-1030,-307,-977,-306,-910,-310,-853,-316,-784,-329,-596,-347,-478,-361,-399,-376,-347,-394,-299,-418,-251,-469,-318,-556,-330,-588,-334,-607,-331,-624,-298,-730,-290,-739,-283,-743,-266,-738,-261,-731,-260,-718,-268,-698,-287,-666,-297,-628,-299,-614,-298,-602,-294,-590,-258,-534,-194,-440,-190,-436,-181,-437,-158,-449,-135,-457,-120,-454,-118,-451,-119,-446,-122,-443,-143,-439,-157,-431,-168,-417,-174,-405,-191,-226,-146,-193,-135,-181,-88,-184,-81,-180,-77,-174,-75,-124,-143,-17,-141,23,-144,26,-150,27,-152,23,-153,-11,-561,12,-553,151,-213,132,-208,133,-186,151,-180,160,-174,298,-185,313,-190,315,-552,335,-548,419,239,376,256,347,248,335,248,316,243,291,239,283,234,280,194,281,183,277,174,277,116,280,116,271,109,271,110,298,-122,311,-133,310,-133,312,-135,312,-150,296,-156,232,-158,166,-161,163,-162,138,-159,134,-155,130,-147,128,-151,83,-145,71,-135,67,-99,65,-92,66,-84,76,-82,82,-73,135,-74,154,-51,167,-37,171,-24,172,4,167,24,155,29,131,35,118,53,94,67,84,85,77,84,59,59,25,195,-72,139,-149,33,-81,-1,-126,-2,-179,5,-187,13,-188,17,-187,24,-197,49,-223,78,-250,97,-275,67,-418,57,-432,44,-443,30,-450,13,-453,9,-455,7,-460,12,-465,17,-465,42,-459,48,-462,58,-454,65,-456,67,-468,66,-494,55,-572,49,-606,26,-660,25,-672,18,-685,-53,-782,-89,-837,-102,-853,-122,-871,-140,-890,-141,-905,-136,-913,-129,-917,-120,-918,-111,-914,-104,-906,38,-714,65,-656,72,-631,93,-487,94,-476,232,-436,594,-393,637,-389,673,-388,748,-375,798,-372,797,-391,804,-397,809,-394,810,-379,934,-398];
 const SCH_HOOFDEN = [[-266,-738,-283,-743,-290,-739,-298,-730,-331,-624,-334,-607,-325,-573,-318,-556,-285,-512,-236,-453,-192,-397,-187,-386,-186,-387,-186,-392,-189,-401,-300,-554,-310,-569,-315,-582,-319,-612,-317,-632,-286,-727,-281,-731,-275,-729,-273,-722,-279,-702,-295,-677,-310,-630,-312,-612,-311,-598,-304,-572,-295,-558,-194,-421,-175,-422,-160,-438,-147,-446,-125,-453,-122,-452,-121,-447,-123,-445,-144,-441,-158,-433,-166,-425,-176,-406,-179,-392,-200,-174,-191,-226,-174,-405,-168,-417,-157,-431,-143,-439,-122,-443,-119,-446,-118,-451,-120,-454,-135,-457,-158,-449,-181,-437,-190,-436,-194,-440,-258,-534,-294,-590,-298,-602,-299,-614,-297,-628,-287,-666,-268,-698,-260,-718,-261,-731], [88,-419,92,-455,93,-487,72,-631,65,-656,52,-685,38,-714,-111,-914,-120,-918,-129,-917,-136,-913,-141,-905,-141,-898,-140,-890,-122,-871,-102,-853,-89,-837,-53,-782,18,-685,25,-672,26,-660,49,-606,66,-494,67,-468,65,-456,58,-454,48,-462,42,-459,12,-465,7,-460,9,-455,13,-453,30,-450,44,-443,57,-432,67,-418,97,-275,104,-264,70,-419,59,-434,45,-445,31,-452,13,-455,10,-459,12,-462,26,-460,41,-454,62,-440,75,-441,77,-457,75,-485,57,-605,46,-647,28,-687,11,-714,-94,-858,-116,-876,-130,-898,-130,-901,-125,-906,-118,-904,25,-706,41,-678,56,-638,67,-589,83,-471,78,-415,79,-408,84,-409]];
+// Nydri op Lefkada: landvlakken in meters, al op het zichtbare vierkant geknipt. Gedraaid zodat het noordoosten
+// onder ligt: rechts het stadje, links het schiereiland Geni, voor de ingang het eilandje Madouri. Zelfde bron.
+const NYD_LAND = [[-778,355,-770,330,-778,328,-778,300,-755,310,-747,303,-725,273,-727,263,-718,251,-718,241,-710,231,-701,232,-694,225,-694,217,-688,210,-678,208,-669,200,-639,190,-582,189,-533,183,-469,193,-450,185,-431,190,-352,168,-287,161,-249,162,-239,172,-231,175,-185,173,-177,169,-89,172,-46,187,-34,185,-19,199,-16,214,-21,214,-31,233,-39,237,-31,245,-33,248,-44,241,-48,243,-48,251,-56,255,-38,316,-22,348,-25,357,-78,363,-106,350,-222,337,-226,329,-239,328,-257,320,-326,329,-353,352,-363,383,-368,409,-346,520,-339,519,-336,540,-331,538,-330,546,-336,548,-328,578,-333,580,-281,616,-229,723,-224,734,-225,747,-231,762,-247,772,-249,778,-778,778],
+  [79,778,107,730,125,709,125,705,117,694,120,688,177,670,182,664,209,651,224,628,223,622,240,606,242,598,237,595,255,568,253,551,245,547,259,528,257,518,263,499,260,498,267,480,260,461,263,460,262,454,255,455,270,436,275,439,297,379,314,368,332,306,309,299,303,319,299,317,324,240,330,189,320,112,309,109,314,52,310,-5,305,-31,300,-38,272,-58,264,-58,259,-68,269,-77,275,-76,291,-88,303,-102,323,-153,326,-171,320,-172,320,-175,324,-174,326,-178,333,-241,324,-311,323,-362,315,-395,295,-427,290,-448,266,-482,256,-490,250,-507,252,-516,257,-517,255,-511,258,-499,268,-488,274,-485,277,-492,280,-490,277,-478,300,-469,313,-484,300,-492,289,-511,281,-516,280,-522,286,-524,300,-520,315,-506,335,-501,347,-485,369,-487,401,-495,406,-486,430,-482,454,-489,479,-503,511,-531,550,-581,557,-576,576,-601,620,-693,648,-778,778,-778,778,778],
+  [-398,-778,-378,-768,-374,-761,-379,-753,-364,-738,-361,-723,-352,-723,-356,-713,-350,-703,-344,-704,-348,-686,-346,-682,-333,-687,-328,-685,-331,-677,-341,-672,-326,-642,-335,-635,-334,-627,-326,-624,-329,-616,-321,-592,-309,-592,-299,-575,-304,-569,-312,-568,-312,-563,-298,-562,-300,-553,-290,-547,-294,-534,-298,-533,-289,-520,-302,-506,-344,-498,-402,-505,-420,-512,-426,-510,-436,-517,-463,-493,-449,-480,-454,-475,-463,-487,-479,-451,-505,-418,-503,-406,-507,-390,-517,-383,-533,-383,-600,-393,-636,-406,-642,-412,-658,-438,-660,-461,-666,-462,-672,-479,-675,-502,-675,-548,-671,-553,-675,-582,-669,-587,-668,-604,-664,-610,-664,-629,-655,-645,-653,-660,-645,-669,-639,-671,-640,-681,-607,-748,-590,-757,-579,-747,-570,-747,-551,-778]];
 const HAVENS = {
   vierkant: {naam: 'Vierkante haven', maat: '370 × 310 m', o: 10, max: 40,
     vorm: o => ({blok: bak(20, 100, 40, 108, 60, o), bassin: recht(22.5, 96.5, 42.5, 104.5)})},
@@ -109,6 +115,13 @@ const HAVENS = {
       const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 82, l[2 * i + 1] / 5 + 126]);
       return {blok: [], kust: cel(SCH_KUST), hoofden: SCH_HOOFDEN.map(cel), strand: [[-300, 15], [106, 500]],
         bassin: cel([-180, -447, 85, -452, 500, -300, 500, 500, -700, 500, -700, -250, -200, -380])};
+    }},
+  // natuurlijke haven zonder havenhoofden: de oevers dempen licht
+  nydri: {naam: 'Nydri (Lefkada, Griekenland)', maat: 'met een ingang van ongeveer 350 m', o: 0, max: 0, rand: 124, mond: -24, oever: 'land',
+    bron: 'Contouren: © OpenStreetMap-bijdragers',
+    vorm: () => {
+      const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 59.5, l[2 * i + 1] / 5 + 59.5]);
+      return {blok: [], land: NYD_LAND.map(cel), oever: .06, bassin: cel([-450, 330, 450, 330, 450, 777, -450, 777])};
     }},
 };
 // Rijen van een veelhoek: per y de x-waarden waar de rand gekruist wordt
@@ -143,7 +156,7 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
     const v = HAVENS[h.soort].vorm(breedte), schuif = p => [p[0] + rand, p[1] + rand];
     h.vorm = {blok: v.blok.map(([a, b, c, d, wat]) => [Math.max(a + rand, 0), Math.min(b + rand, N), Math.max(c + rand, 0), Math.min(d + rand, N), wat]),
       lijn: (v.lijn || []).map(l => l.map(schuif)), bassin: v.bassin.map(schuif),
-      kust: v.kust && v.kust.map(schuif), hoofden: (v.hoofden || []).map(l => l.map(schuif))};
+      kust: v.kust && v.kust.map(schuif), hoofden: (v.hoofden || []).map(l => l.map(schuif)), land: (v.land || []).map(l => l.map(schuif))};
     h.water.fill(1);
     for (const [a, b, c, d] of h.vorm.blok) for (let y = c; y < d; y++) for (let x = a; x < b; x++) h.water[y * N + x] = 0;
     for (const l of h.vorm.lijn) for (let i = 1; i < l.length; i++) {
@@ -161,11 +174,22 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
         for (let i = 0; i + 1 < s.length; i += 2) for (let x = Math.max(Math.ceil(s[i]), 0); x <= Math.min(s[i + 1], N - 1); x++) h.water[y * N + x] = 0;
       }
     }
+    const lo = SPONGE + 1, hi = N - SPONGE - 2, klem = q => Math.min(Math.max(q, lo), hi);
+    for (const q of h.vorm.land) for (let y = 0; y < N; y++) {   // buiten beeld loopt het land recht door
+      const s = kruisingen(q, klem(y));
+      for (let i = 0; i + 1 < s.length; i += 2) for (let x = 0; x < N; x++) if (klem(x) >= s[i] && klem(x) <= s[i + 1]) h.water[y * N + x] = 0;
+    }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const k = y * N + x, kant = Math.min(x, y, N - 1 - x, N - 1 - y);
       h.bassin[k] = h.water[k] && binnenVeelhoek(h.vorm.bassin, x, y) ? 1 : 0;
       demping[k] = (kant < SPONGE ? sponsKracht * ((SPONGE - kant) / SPONGE) ** 2 : 0) + (h.water[k] ? 0.003 : 0);
       if (!h.water[k]) h.u[k] = vorig[k] = 0;
+    }
+    if (v.oever) for (let y = 6; y < N - 6; y++) for (let x = 6; x < N - 6; x++) {
+      if (!h.water[y * N + x]) continue;
+      let d = 7;                                          // afstand tot de kant
+      for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (!h.water[(y + j) * N + x + i]) d = Math.min(d, Math.hypot(i, j));
+      demping[y * N + x] += v.oever * (1 - d / 7) ** 2;
     }
     for (const [a, b] of v.strand || []) for (let x = Math.max(a + rand, 0); x < Math.min(b + rand, N); x++) {
       let y = 0; while (y < N && h.water[y * N + x]) y++;     // eerste land vanuit zee: strand, golven lopen daar dood
@@ -194,7 +218,7 @@ function maakHaven({rand = 0, SPONGE = 12, sponsKracht = 0.08, SRC_Y = 18} = {})
     }
     const aanloop = Math.min(1, h.t / (4 * Math.PI / om));   // bron loopt rustig op
     const bron = h.amplitude * aanloop * Math.sin(om * h.t + h.fase) * 0.25 * SPEED ** 2;
-    for (let x = 0; x < N; x++) nieuw[SRC_Y * N + x] += bron;
+    for (let x = 0; x < N; x++) if (w[SRC_Y * N + x]) nieuw[SRC_Y * N + x] += bron;
     [vorig, h.u, nieuw] = [u, nieuw, vorig];
     h.t += DT;
   };
@@ -242,7 +266,7 @@ const kiesHaven = eigen => {
   haven.zetHaven($('soort').value, b.value / CEL); hoogste = 0;
   for (const id of ['breedte', 'lengte', 'hoogte']) pas(id);
   $('bron').hidden = !s.bron; $('bron').firstChild.textContent = s.bron || '';
-  $('maten').textContent = `Haven ${s.maat}, ${DIEPTE} m diep, muren ${nl(MUUR / Z, 0)} m boven water. Hoogtes ${HOOG}× uitvergroot.`;
+  $('maten').textContent = `Haven ${s.maat}, ${DIEPTE} m diep, ${s.oever || 'muren'} ${nl(MUUR / Z, 0)} m boven water. Hoogtes ${HOOG}× uitvergroot.`;
 };
 const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').textContent = schuif[id][1](v); };
 const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 'Verder'; };
@@ -382,6 +406,7 @@ void main(){ kleur = vec4(verf * (.55 + .5 * max(dot(nor, normalize(vec3(-.35, -
         (p, q) => p[0] > x0 && q[0] > x0 && p[0] < x1 && q[0] < x1 && Math.max(p[1], q[1]) < y1 ? muren : land);
       for (const p of vorm.hoofden) veelhoek(muren, p, MUUR);
     }
+    for (const p of vorm.land) veelhoek(land, p, MUUR - .5);
     for (const l of vorm.lijn) {                          // gebogen muur: strook van 3 cellen breed
       const m = l.length - 1, p = l.map((q, i) => {
         const v = l[Math.max(i - 1, 0)], w = l[Math.min(i + 1, m)], L = Math.hypot(w[0] - v[0], w[1] - v[1]);
