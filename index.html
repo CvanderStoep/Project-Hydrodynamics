@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hydrodynamica in de browser</title>
-<meta name="description" content="Twee interactieve 3D-simulaties: een drijvende bal in golven en golven in een haven.">
+<title>Hydrodynamics in the browser</title>
+<meta name="description" content="Two interactive 3D simulations: a floating ball in waves and waves in a harbor.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -26,8 +26,8 @@ main>p.bron{margin:44px 0 0}main>p.bron+p.bron{margin-top:12px}
 </head>
 <body>
 <main>
-<h1>Hydrodynamica in de browser</h1>
-<p>Twee simulaties die live in 3D worden doorgerekend. Je draait de camera, verandert de golven en ziet meteen wat er gebeurt.</p>
+<h1>Hydrodynamics in the browser</h1>
+<p>Two simulations computed live in 3D. Rotate the camera, change the waves and see right away what happens.</p>
 <div class="sims">
 <a href="ball_in_waves_3d.html">
 <svg viewBox="0 0 400 230" aria-hidden="true">
@@ -37,9 +37,9 @@ main>p.bron{margin:44px 0 0}main>p.bron+p.bron{margin-top:12px}
 <path d="M0 150C50 118 100 112 150 134S260 176 310 150S380 126 400 134V230H0z" fill="#2b7fcf" opacity=".86"/>
 <path d="M0 186C60 160 110 164 170 180S290 206 400 172V230H0z" fill="#134f9b"/>
 </svg>
-<h2>Drijvende bal in golven</h2>
-<p>Laat een bal in stil water vallen of laat hem dobberen in een golfbak. De bal maakt zelf ook golven.</p>
-<b>Open de simulatie</b>
+<h2>Floating ball in waves</h2>
+<p>Drop a ball into still water or let it bob in a wave tank. The ball makes waves of its own too.</p>
+<b>Open the simulation</b>
 </a>
 <a href="haven_golven.html">
 <svg viewBox="0 0 400 230" aria-hidden="true">
@@ -47,13 +47,13 @@ main>p.bron{margin:44px 0 0}main>p.bron+p.bron{margin-top:12px}
 <g fill="none" stroke="#3fa3cf" stroke-width="5"><path d="M0 222H400M0 204H400"/><path d="M182 176a18 18 0 0 1 36 0M156 176a44 44 0 0 1 88 0M130 176a70 70 0 0 1 140 0M104 176a96 96 0 0 1 192 0M78 176a122 122 0 0 1 244 0"/></g>
 <path d="M56 22H344V188H222V174H330V36H70V174H178V188H56z" fill="#b3b7ba"/>
 </svg>
-<h2>Golven in een haven</h2>
-<p>Golven komen door een smalle opening de haven in, buigen af en weerkaatsen tegen de muren.</p>
-<b>Open de simulatie</b>
+<h2>Waves in a harbor</h2>
+<p>Waves enter the harbor through a narrow opening, bend and reflect off the walls.</p>
+<b>Open the simulation</b>
 </a>
 </div>
-<p class="bron">Benieuwd hoe het werkt? Lees <a href="uitleg.html">de wiskunde achter de golven</a>.</p>
-<p class="bron">Gemaakt door <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. De oorspronkelijke Python-versies staan op <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">GitHub</a>.</p>
+<p class="bron">Curious how it works? Read <a href="uitleg.html">the math behind the waves</a>.</p>
+<p class="bron">Made by <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. The original Python versions are on <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">GitHub</a>.</p>
 </main>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
 if(/\.github\.io$/.test(location.hostname)){window.goatcounter={path:location.pathname};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>De wiskunde achter de golven</title>
-<meta name="description" content="Welke formules zitten er achter de simulaties van golven in een haven en een drijvende bal? Uitleg van de golfvergelijking en de Boussinesq-vergelijkingen.">
+<title>The math behind the waves</title>
+<meta name="description" content="Which formulas are behind the simulations of waves in a harbor and a floating ball? The wave equation and the Boussinesq equations explained.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -32,77 +32,77 @@ th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--lijn)
 </head>
 <body>
 <main>
-<h1>De wiskunde achter de golven</h1>
-<p class="kop">De <a href="haven_golven.html">haven</a> rekent met één formule, de golfvergelijking. De <a href="ball_in_waves_3d.html">drijvende bal</a> gebruikt een uitgebreider model. Hier lees je hoe ze werken en waar ze ophouden te kloppen.</p>
+<h1>The math behind the waves</h1>
+<p class="kop">The <a href="haven_golven.html">harbor</a> uses a single formula, the wave equation. The <a href="ball_in_waves_3d.html">floating ball</a> uses a more detailed model. This page explains how they work and where they stop being accurate.</p>
 
-<h2>Golven in een haven</h2>
-<h3>De golfvergelijking</h3>
+<h2>Waves in a harbor</h2>
+<h3>The wave equation</h3>
 <div class="formule"><math display="block"><mfrac><mrow><msup><mrow><mo>∂</mo></mrow><mrow><mn>2</mn></mrow></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mrow><mi>t</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></mfrac><mo>=</mo><msup><mrow><mi>c</mi></mrow><mrow><mn>2</mn></mrow></msup><mrow><mo>(</mo><mfrac><mrow><msup><mrow><mo>∂</mo></mrow><mrow><mn>2</mn></mrow></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mrow><mi>x</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></mfrac><mo>+</mo><mfrac><mrow><msup><mrow><mo>∂</mo></mrow><mrow><mn>2</mn></mrow></msup><mi>u</mi></mrow><mrow><mo>∂</mo><msup><mrow><mi>y</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow></mfrac><mo>)</mo></mrow><mo>−</mo><mi>γ</mi><mfrac><mrow><mo>∂</mo><mi>u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac></math></div>
 <ul>
-<li><math><mi>u</mi></math> is de waterhoogte ten opzichte van stil water.</li>
-<li>Links van het isteken staat de versnelling van het water, omhoog of omlaag.</li>
-<li>De term met <math><msup><mrow><mi>c</mi></mrow><mrow><mn>2</mn></mrow></msup></math> meet hoe hol of bol het oppervlak is. Een kuil wordt omhoog geduwd en een bult omlaag. Zo plant een golf zich voort.</li>
-<li>De term met <math><mi>γ</mi></math> is een lichte wrijving.</li>
+<li><math><mi>u</mi></math> is the height of the water relative to still water.</li>
+<li>The left-hand side is the acceleration of the water, up or down.</li>
+<li>The term with <math><msup><mrow><mi>c</mi></mrow><mrow><mn>2</mn></mrow></msup></math> measures how the surface curves. A dip is pushed up and a bump is pushed down. That is how a wave travels.</li>
+<li>The term with <math><mi>γ</mi></math> is a slight friction.</li>
 </ul>
 
-<h3>Hoe snel loopt een golf?</h3>
-<p>In ondiep water hangt de snelheid alleen af van de waterdiepte <math><mi>h</mi></math>, hier 10 meter:</p>
-<div class="formule"><math display="block"><mi>c</mi><mo>=</mo><msqrt><mrow><mi>g</mi><mi>h</mi></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>9,81</mn><mo>×</mo><mn>10</mn></mrow></msqrt><mo>≈</mo><mn>9,9</mn><mspace width=".3em"/><mtext>m/s</mtext></math></div>
-<p>Een golf van 140 meter lang komt dus ongeveer elke 14 seconden langs.</p>
+<h3>How fast does a wave travel?</h3>
+<p>In shallow water the speed depends only on the water depth <math><mi>h</mi></math>, here 10 meters:</p>
+<div class="formule"><math display="block"><mi>c</mi><mo>=</mo><msqrt><mrow><mi>g</mi><mi>h</mi></mrow></msqrt><mo>=</mo><msqrt><mrow><mn>9.81</mn><mo>×</mo><mn>10</mn></mrow></msqrt><mo>≈</mo><mn>9.9</mn><mspace width=".3em"/><mtext>m/s</mtext></math></div>
+<p>So with waves 140 meters long, one passes about every 14 seconds.</p>
 
-<h3>Van formule naar computer</h3>
-<p>Het water is verdeeld in vakjes van 5 bij 5 meter en de tijd in stapjes van ongeveer 0,13 seconde. Voor elk vakje volgt de nieuwe hoogte uit de vorige twee hoogtes en die van de vier buren. Zonder de wrijving staat er:</p>
-<div class="formule"><math display="block"><msub><mrow><mi>u</mi></mrow><mrow><mtext>nieuw</mtext></mrow></msub><mo>=</mo><mn>2</mn><msub><mrow><mi>u</mi></mrow><mrow><mtext>nu</mtext></mrow></msub><mo>−</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>vorig</mtext></mrow></msub><mo>+</mo><msup><mrow><mrow><mo>(</mo><mfrac><mrow><mi>c</mi><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow></mfrac><mo>)</mo></mrow></mrow><mrow><mn>2</mn></mrow></msup><mrow><mo>(</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>links</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>rechts</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>boven</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>onder</mtext></mrow></msub><mo>−</mo><mn>4</mn><msub><mrow><mi>u</mi></mrow><mrow><mtext>nu</mtext></mrow></msub><mo>)</mo></mrow></math></div>
+<h3>From formula to computer</h3>
+<p>The water is divided into cells of 5 by 5 meters, and time into steps of about 0.13 seconds. The new height of each cell follows from its previous two heights and those of its four neighbors. Without the friction it reads:</p>
+<div class="formule"><math display="block"><msub><mrow><mi>u</mi></mrow><mrow><mtext>new</mtext></mrow></msub><mo>=</mo><mn>2</mn><msub><mrow><mi>u</mi></mrow><mrow><mtext>now</mtext></mrow></msub><mo>−</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>previous</mtext></mrow></msub><mo>+</mo><msup><mrow><mrow><mo>(</mo><mfrac><mrow><mi>c</mi><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow></mfrac><mo>)</mo></mrow></mrow><mrow><mn>2</mn></mrow></msup><mrow><mo>(</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>left</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>right</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>up</mtext></mrow></msub><mo>+</mo><msub><mrow><mi>u</mi></mrow><mrow><mtext>down</mtext></mrow></msub><mo>−</mo><mn>4</mn><msub><mrow><mi>u</mi></mrow><mrow><mtext>now</mtext></mrow></msub><mo>)</mo></mrow></math></div>
 <figure>
-<svg viewBox="0 0 156 156" role="img" aria-label="Een vakje met zijn vier buren">
+<svg viewBox="0 0 156 156" role="img" aria-label="A cell with its four neighbors">
 <path class="buur" d="M54 4h48v48H54zM54 104h48v48H54zM4 54h48v48H4zM104 54h48v48h-48z"/><path class="nu" d="M54 54h48v48H54z"/>
 <path class="cel" d="M3 3h150v150H3zM53 3v150M103 3v150M3 53h150M3 103h150"/>
 </svg>
-<figcaption>Het donkere vakje kijkt alleen naar zijn vier buren. Een golf kan per tijdstap dus niet te ver komen: de berekening blijft stabiel zolang <math><mfrac><mrow><mi>c</mi><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow></mfrac></math> kleiner is dan 0,707. Hier is dat 0,25.</figcaption>
+<figcaption>The dark cell only looks at its four neighbors, so a wave must not travel too far in one time step. The calculation stays stable as long as <math><mfrac><mrow><mi>c</mi><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">Δ</mi><mi>x</mi></mrow></mfrac></math> is less than 0.707. Here it is 0.25.</figcaption>
 </figure>
 
-<h3>Muren, stranden en open zee</h3>
+<h3>Walls, beaches and open sea</h3>
 <ul>
-<li><strong>Muren en kades:</strong> er stroomt geen water doorheen, dus <math><mo>∂</mo><mi>u</mi><mo>/</mo><mo>∂</mo><mi>n</mi><mo>=</mo><mn>0</mn></math>. De golf kaatst volledig terug.</li>
-<li><strong>Stranden en de rand van de zee:</strong> daar is de wrijving veel groter, zodat golven uitdoven.</li>
-<li><strong>De golven zelf:</strong> een lijn in zee beweegt op en neer als een sinus. Komen de golven schuin binnen, dan beweegt elk punt van die lijn iets later dan zijn buurman.</li>
+<li><strong>Walls and quays:</strong> no water flows through them, so <math><mo>∂</mo><mi>u</mi><mo>/</mo><mo>∂</mo><mi>n</mi><mo>=</mo><mn>0</mn></math>. The wave is fully reflected.</li>
+<li><strong>Beaches and the edge of the sea:</strong> the friction is much stronger there, so waves die out.</li>
+<li><strong>The waves themselves:</strong> a line in the sea moves up and down as a sine. When the waves come in at an angle, each point on that line moves slightly later than its neighbor.</li>
 </ul>
-<p>Buiging om de havenhoofden, interferentie en resonantie zijn niet apart geprogrammeerd. Ze volgen vanzelf uit deze ene formule.</p>
+<p>Bending around the harbor entrance, interference and resonance are not programmed separately. They all follow from this one formula.</p>
 
-<h2>Een drijvende bal</h2>
-<h3>Het water</h3>
-<p>De golfbak rekent met de Boussinesq-vergelijkingen. Die houden de waterhoogte <math><mi>η</mi></math> en de stroomsnelheid <math><mi mathvariant="normal" class="v">u</mi></math> allebei bij. De eerste zegt dat er geen water verdwijnt:</p>
+<h2>A floating ball</h2>
+<h3>The water</h3>
+<p>The wave tank uses the Boussinesq equations. They keep track of both the water height <math><mi>η</mi></math> and the flow velocity <math><mi mathvariant="normal" class="v">u</mi></math>. The first one says that no water disappears:</p>
 <div class="formule"><math display="block"><mfrac><mrow><mo>∂</mo><mi>η</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mo>∇</mo><mo>·</mo><mrow><mo>[</mo><mrow><mo>(</mo><mi>h</mi><mo>+</mo><mi>η</mi><mo>)</mo></mrow><mi mathvariant="normal" class="v">u</mi><mo>]</mo></mrow><mo>=</mo><mn>0</mn></math></div>
-<p>De tweede is kracht = massa × versnelling, voor water:</p>
+<p>The second is force = mass × acceleration, for water:</p>
 <div class="formule"><math display="block"><mfrac><mrow><mo>∂</mo><mi mathvariant="normal" class="v">u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mrow><mo>(</mo><mi mathvariant="normal" class="v">u</mi><mo>·</mo><mo>∇</mo><mo>)</mo></mrow><mi mathvariant="normal" class="v">u</mi><mo>+</mo><mi>g</mi><mo>∇</mo><mi>η</mi><mo>=</mo><mfrac><mrow><msup><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></msup></mrow><mrow><mn>3</mn></mrow></mfrac><mo>∇</mo><mrow><mo>(</mo><mo>∇</mo><mo>·</mo><mfrac><mrow><mo>∂</mo><mi mathvariant="normal" class="v">u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>)</mo></mrow></math></div>
-<p>De term rechts zorgt dat korte golven langzamer lopen dan lange, zoals in het echt. Die term maakt het rekenen ook lastiger: de versnelling van elk vakje hangt af van alle andere. Daarom wordt elke tijdstap een groot stelsel vergelijkingen in één keer opgelost.</p>
+<p>The term on the right makes short waves travel more slowly than long ones, as in reality. It also makes the calculation harder: the acceleration of each cell depends on all the others. That is why a large system of equations is solved all at once in every time step.</p>
 
-<h3>De bal</h3>
-<p>De bal volgt de wet van Newton:</p>
-<div class="formule"><math display="block"><mrow><mo>(</mo><mi>m</mi><mo>+</mo><msub><mrow><mi>m</mi></mrow><mrow><mtext>water</mtext></mrow></msub><mo>)</mo></mrow><mi mathvariant="normal" class="v">a</mi><mo>=</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>zwaarte</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>druk</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>weerstand</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>anker</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>golf</mtext></mrow></msub></math></div>
+<h3>The ball</h3>
+<p>The ball follows Newton’s second law:</p>
+<div class="formule"><math display="block"><mrow><mo>(</mo><mi>m</mi><mo>+</mo><msub><mrow><mi>m</mi></mrow><mrow><mtext>water</mtext></mrow></msub><mo>)</mo></mrow><mi mathvariant="normal" class="v">a</mi><mo>=</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>gravity</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>pressure</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>drag</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>mooring</mtext></mrow></msub><mo>+</mo><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>wave</mtext></mrow></msub></math></div>
 <ul>
-<li><strong>Druk:</strong> de waterdruk, opgeteld over het natte deel van de bal. In stil water is dat precies de wet van Archimedes.</li>
-<li><strong>Meebewegend water</strong> <math><msub><mrow><mi>m</mi></mrow><mrow><mtext>water</mtext></mrow></msub></math><strong>:</strong> wie een bal door water duwt, versnelt ook het water eromheen. De bal lijkt daardoor zwaarder. In een golf duwt datzelfde water de bal juist mee; dat is <math><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>golf</mtext></mrow></msub></math>.</li>
-<li><strong>Weerstand:</strong> groeit met het kwadraat van het snelheidsverschil tussen bal en water.</li>
-<li><strong>Anker:</strong> een slappe veer die de bal op zijn plek houdt.</li>
+<li><strong>Pressure:</strong> the water pressure, added up over the wet part of the ball. In still water this is exactly Archimedes’ principle.</li>
+<li><strong>Added mass</strong> <math><msub><mrow><mi>m</mi></mrow><mrow><mtext>water</mtext></mrow></msub></math><strong>:</strong> pushing a ball through water also accelerates the water around it, so the ball seems heavier. In a wave, that same water pushes the ball along instead; that is <math><msub><mrow><mi mathvariant="normal" class="v">F</mi></mrow><mrow><mtext>wave</mtext></mrow></msub></math>.</li>
+<li><strong>Drag:</strong> grows with the square of the speed difference between ball and water.</li>
+<li><strong>Mooring:</strong> a soft spring that keeps the ball in place.</li>
 </ul>
-<p>Beweegt de bal op en neer, dan duwt hij water weg of laat hij ruimte vrij. Dat gaat terug in de eerste vergelijking, en zo maakt de bal zijn eigen ringgolven.</p>
+<p>As the ball moves up and down, it pushes water away or leaves room for it. That goes back into the first equation, and this is how the ball makes its own ring waves.</p>
 
-<h2>Waar het havenmodel ophoudt</h2>
-<p>In het havenmodel lopen alle golven even snel. In werkelijkheid geldt voor een golf met lengte <math><mi>L</mi></math>:</p>
-<div class="formule"><math display="block"><mi>c</mi><mo>=</mo><msqrt><mrow><mfrac><mrow><mi>g</mi></mrow><mrow><mi>k</mi></mrow></mfrac><mi>tanh</mi><mrow><mo>(</mo><mi>k</mi><mi>h</mi><mo>)</mo></mrow></mrow></msqrt><mspace width="1em"/><mtext>met</mtext><mspace width=".6em"/><mi>k</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mrow><mi>L</mi></mrow></mfrac></math></div>
-<p>Voor lange golven maakt dat weinig uit, voor korte wel:</p>
+<h2>Where the harbor model falls short</h2>
+<p>In the harbor model all waves travel at the same speed. In reality, a wave of length <math><mi>L</mi></math> travels at:</p>
+<div class="formule"><math display="block"><mi>c</mi><mo>=</mo><msqrt><mrow><mfrac><mrow><mi>g</mi></mrow><mrow><mi>k</mi></mrow></mfrac><mi>tanh</mi><mrow><mo>(</mo><mi>k</mi><mi>h</mi><mo>)</mo></mrow></mrow></msqrt><mspace width="1em"/><mtext>with</mtext><mspace width=".6em"/><mi>k</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mrow><mi>L</mi></mrow></mfrac></math></div>
+<p>For long waves this makes little difference, but for short ones it does:</p>
 <div class="tabel"><table>
-<thead><tr><th>Golflengte</th><th>In het model</th><th>In het echt</th><th>Verschil</th></tr></thead>
+<thead><tr><th>Wavelength</th><th>In the model</th><th>In reality</th><th>Difference</th></tr></thead>
 <tbody>
-<tr><td>240 m</td><td>9,9 m/s</td><td>9,8 m/s</td><td>1% te snel</td></tr>
-<tr><td>140 m</td><td>9,9 m/s</td><td>9,6 m/s</td><td>3% te snel</td></tr>
-<tr><td>60 m</td><td>9,9 m/s</td><td>8,6 m/s</td><td>16% te snel</td></tr>
-<tr><td>40 m</td><td>9,9 m/s</td><td>7,6 m/s</td><td>31% te snel</td></tr>
+<tr><td>240 m</td><td>9.9 m/s</td><td>9.8 m/s</td><td>1% too fast</td></tr>
+<tr><td>140 m</td><td>9.9 m/s</td><td>9.6 m/s</td><td>3% too fast</td></tr>
+<tr><td>60 m</td><td>9.9 m/s</td><td>8.6 m/s</td><td>16% too fast</td></tr>
+<tr><td>40 m</td><td>9.9 m/s</td><td>7.6 m/s</td><td>31% too fast</td></tr>
 </tbody></table></div>
-<p style="margin-top:16px">Verder breken de golven niet en is de diepte overal gelijk. Ze buigen dus ook niet af boven ondiepe stukken. De simulatie laat goed zien hoe golven door een haven lopen, maar is niet bedoeld om echte golfhoogtes uit af te lezen.</p>
+<p style="margin-top:16px">Also, the waves do not break and the depth is the same everywhere, so they do not bend over shallow areas. The simulation shows well how waves move through a harbor, but it is not meant for reading off real wave heights.</p>
 
-<p class="bron">Gemaakt door <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. Bekijk ook <a href="./">beide simulaties</a> of de <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">broncode op GitHub</a>.</p>
+<p class="bron">Made by <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. See also <a href="./">both simulations</a> or the <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">source code on GitHub</a>.</p>
 </main>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
 if(/\.github\.io$/.test(location.hostname)){window.goatcounter={path:location.pathname};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}
