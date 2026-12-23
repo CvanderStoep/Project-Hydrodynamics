@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Golven in een haven</title>
-<meta name="claude:search" content="Interactieve 3D-golfsimulatie van acht havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins, een voorhaven, en de echte havens van Scheveningen en Nydri (Lefkada). Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
+<meta name="claude:search" content="Interactieve 3D-golfsimulatie van negen havens uit een keuzelijst: vierkant, rond, met golfbreker, pieren, insteekbassins, een voorhaven, en de echte havens van Scheveningen, Nydri (Lefkada) en Lakka (Paxos). Vlakke golven komen uit zee binnen, buigen af en weerkaatsen tegen de muren. Je draait de camera, tikt op het water voor een extra golf en verandert golflengte, golfhoogte, opening en snelheid, in meters. Ook bekend als ripple tank, golfbak of wave equation simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -85,6 +85,11 @@ const NYD_LAND = [[-778,355,-770,330,-778,328,-778,300,-755,310,-747,303,-725,27
 // Grote pier (massief) en steigers (op palen). Een steiger is een lijn, of een vlak als begin en eind gelijk zijn.
 const NYD_PIER = [[310.2,85.2,303.1,85.6,304.4,109.3,227.8,113.5,228.1,119.1,266.1,117.1,268,151.9,273.6,151.6,271.6,114.5,311.7,112.3,310.2,85.2]];
 const NYD_STEIGERS = [[130.8,683.5,126.8,672.1,101.4,607.2], [299.9,317.6,288.2,351.8], [260.8,495.5,227.1,489.1], [206.2,533.3,240,542,246.7,543.7], [638.1,-750.5,627.3,-753,627,-751.9,637.9,-749.4,638.1,-750.5], [300.3,-394.3,315,-395.4], [237.5,594.1,232.3,591.9,224.2,588.4], [217,635.7,208.2,631.5,197.7,626.1], [-223.7,714.2,-224.7,711.9,-232.1,715.7,-231.1,717.7,-223.7,714.2], [-216,743.7,-215.8,741.6,-224.7,741.2,-224.9,743.1,-216,743.7], [-345.7,493,-352.4,494.1,-352.2,495.3,-345.5,494.3,-345.7,493.0], [-330.9,524.3,-332,524.2,-332.1,538.5,-331.2,538.3,-330.9,524.3], [310.4,-497.2,317.1,-507.8,330.8,-525.6,325.6,-529.6,321.8,-524.7,325,-522.2,298.2,-518.9,310.4,-497.2], [546.2,-585.2,544.6,-583.5,548.5,-579.7,550.1,-581.3,546.2,-585.2], [650.9,-746.1,637.8,-748.9,637.9,-749.4,638.1,-750.5,638.3,-751,640.2,-750.5,651.2,-747.6,650.9,-746.1], [312.5,-0.6,304,0,303.9,-0.8,312.5,-1.4,312.5,-0.6], [88.7,764.4,77.2,755.4,28.5,719.7]];
+// Lakka op Paxos: landvlakken in meters, net als Nydri. Het noorden ligt onder, het westen rechts.
+const LAK_LAND = [[545,79,546,85,537,95,533,96,524,93,529,85,529,82,535,78,539,76],
+  [356,-36,357,-31,351,-28,350,-30,350,-38,354,-38],
+  [618,612,609,612,607,609,611,605,618,605],
+  [-618,48,-605,41,-585,41,-579,46,-576,53,-569,55,-555,47,-562,68,-529,81,-524,76,-518,84,-499,81,-477,74,-462,61,-442,54,-442,50,-429,31,-417,23,-415,18,-419,14,-428,12,-421,2,-375,-32,-339,-49,-320,-64,-309,-66,-283,-86,-265,-87,-244,-69,-236,-54,-225,-41,-217,-38,-206,-25,-192,-16,-177,8,-168,29,-147,42,-97,97,-89,98,-67,116,-64,141,-71,165,-89,189,-89,196,-55,238,-60,241,-92,208,-116,219,-121,226,-118,233,-123,234,-124,252,-142,271,-152,263,-182,274,-189,268,-217,290,-237,310,-246,331,-250,355,-249,379,-226,425,-221,428,-180,425,-148,396,-123,424,-125,426,-97,462,-91,457,-97,450,-96,447,-89,437,-55,443,-36,437,-26,428,38,433,55,429,57,422,54,415,63,412,68,407,67,405,71,405,73,402,72,392,83,396,172,354,204,336,234,308,243,295,244,287,240,282,243,246,232,181,225,170,224,152,219,139,205,124,198,113,201,103,207,96,211,69,209,63,204,59,201,12,196,-6,185,-17,165,-24,144,-18,136,-19,127,-26,130,-30,126,-40,121,-49,117,-53,113,-54,108,-62,70,-135,76,-143,77,-157,70,-178,74,-181,81,-201,113,-205,155,-196,189,-204,200,-198,207,-198,214,-204,215,-221,223,-216,225,-224,247,-229,264,-218,269,-206,247,-193,235,-188,226,-191,202,-173,200,-149,202,-140,197,-125,200,-117,194,-107,188,-79,182,-74,176,-62,185,-50,211,-28,238,-39,253,-43,263,-58,275,-59,279,-73,294,-77,300,-67,295,-56,303,-46,309,-47,313,-45,316,-49,320,-45,323,-50,326,-50,328,-45,324,-30,347,-22,355,-12,367,-10,399,-15,408,-19,414,-17,418,-21,416,-27,419,-31,426,-34,443,-31,449,-38,457,-41,459,-38,457,-35,463,-36,462,-32,441,-22,446,-14,455,-12,464,-15,469,-21,476,-24,481,-13,488,-10,487,-5,476,3,473,16,478,23,488,23,491,27,485,41,489,45,491,54,488,62,494,71,500,75,507,70,519,75,519,95,512,100,516,104,559,101,585,102,593,107,601,106,603,118,618,127,618,182,608,185,584,186,568,213,561,217,545,217,538,228,538,240,540,266,550,281,552,297,560,305,571,308,583,306,600,311,618,314,618,601,608,598,596,600,595,606,585,610,580,613,580,618,-618,618]];
 const HAVENS = {
   vierkant: {naam: 'Vierkante haven', maat: '370 × 310 m', o: 10, max: 40,
     vorm: o => ({blok: bak(20, 100, 40, 108, 60, o), bassin: recht(22.5, 96.5, 42.5, 104.5)})},
@@ -124,6 +129,13 @@ const HAVENS = {
     vorm: () => {
       const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 59.5, l[2 * i + 1] / 5 + 59.5]);
       return {blok: [], land: NYD_LAND.map(cel), pier: NYD_PIER.map(cel), steiger: NYD_STEIGERS.map(cel), oever: .06, bassin: cel([-450, 330, 450, 330, 450, 777, -450, 777])};
+    }},
+  // bijna gesloten baai, open naar het noorden
+  lakka: {naam: 'Lakka (Paxos, Griekenland)', maat: 'met een ingang van ongeveer 275 m', o: 0, max: 0, rand: 92, mond: 20, oever: 'land',
+    bron: 'Contouren: © OpenStreetMap-bijdragers',
+    vorm: () => {
+      const cel = l => Array.from({length: l.length / 2}, (_, i) => [l[2 * i] / 5 + 59.5, l[2 * i + 1] / 5 + 59.5]);
+      return {blok: [], land: LAK_LAND.map(cel), oever: .06, bassin: cel([-268, 60, 268, 60, 268, 470, -268, 470])};
     }},
 };
 // Rijen van een veelhoek: per y de x-waarden waar de rand gekruist wordt
