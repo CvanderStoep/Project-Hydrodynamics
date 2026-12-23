@@ -303,17 +303,14 @@ const min3 = (a, b) => a.map((v, i) => v - b[i]);
 const kruis = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const punt = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
-const stand = (oog, doel, beeldhoek) => {
-  const r = min3(oog, doel), d = Math.hypot(...r);
-  return {doel, d, hoek: Math.atan2(r[1], r[0]), kantel: Math.asin(r[2] / d), zoom: 1, F: 1 / Math.tan(beeldhoek * Math.PI / 360)};
-};
-const CAM = {golven: stand([p.x0 - 3, yl - 5, 2.7], [p.x0 + 1.5, ym + .2, -.05], 42),
-  stil: stand([p.x0 - 1.2, ym - 6.4, 6.6], [p.x0, ym, -.1], 45)};
+const graad = Math.PI / 180;
+// standaardcamera: hele bak in beeld, gericht op de rustplek van de bal
+const CAM = {doel: [p.x0, ym, -.1], d: 21.37, hoek: -121.73 * graad, kantel: 20.01 * graad, zoom: 1, F: 1 / Math.tan(22.5 * graad)};
 let modus = 'stil';                                       // begin: vlak water, bal in rust
-const cam = {...CAM.stil};
+const cam = {...CAM};
 function kijk() {
   const doek = $('doek'), asp = doek.clientWidth / doek.clientHeight || 1, F = cam.F, X = F / asp;
-  const d = cam.d * Math.max(1, 1.35 / asp) / cam.zoom, ck = Math.cos(cam.kantel);
+  const d = cam.d * Math.max(1, 1.05 / asp) / cam.zoom, ck = Math.cos(cam.kantel);
   const oog = [cam.doel[0] + d * ck * Math.cos(cam.hoek), cam.doel[1] + d * ck * Math.sin(cam.hoek), cam.doel[2] + d * Math.sin(cam.kantel)];
   const v = norm(min3(cam.doel, oog)), r = norm(kruis(v, [0, 0, 1])), o = kruis(r, v);
   const n = .1, f = 200, A = (f + n) / (n - f), B = 2 * f * n / (n - f), m = [];
@@ -335,7 +332,7 @@ const vink = {alleen: () => {}, terug: a => p.tweeWeg = a, anker: a => p.ankerPe
 const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').textContent = schuif[id][1](v); };
 const zet = (id, v) => { $(id).value = v; pas(id); };
 const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pauze' : 'Verder'; };
-const cameraTerug = () => Object.assign(cam, CAM[modus]);
+const cameraTerug = () => Object.assign(cam, CAM);
 const kleur = {cmax: .002, helling: .02};
 const begin = m => {
   modus = m; melding = '';
