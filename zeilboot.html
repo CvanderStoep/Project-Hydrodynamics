@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sailboat at anchor</title>
+<meta name="claude:search" content="Interactive 3D simulation of a sailboat at anchor in shallow water, with a skipper at the wheel. Change the wind, waves, water depth and chain length and see the boat roll, swing and pull at its anchor chain until the anchor drags. A round cut-out of blue water over a sandy seabed. Also known as an anchoring or mooring simulator.">
 <meta name="description" content="Interactive 3D simulation of a sailboat at anchor in shallow water, with wind, waves and an anchor chain at the bow.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
@@ -75,7 +76,7 @@ aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:g
 </div>
 <div class="knoppen"><button id="pauze">Pause</button><button id="opnieuw">Restart</button><button id="dichtbij">Close-up</button><button id="standaard">Defaults</button></div>
 <p class="tip">Drag to rotate, scroll or pinch to zoom. In the compass, red is the wind and blue the waves. The chain links are drawn larger than they are.</p>
-<p class="tip"><a href="uitleg.html#boat">The math behind the boat</a></p>
+<p class="tip"><a href="https://cvanderstoep.github.io/Project-Hydrodynamics/uitleg.html#boat">The math behind the boat</a></p>
 </aside>
 
 <script id="model">
@@ -836,13 +837,10 @@ $('standaard').onclick = () => {
 };
 
 // ------------------------------------------------------------------ starten
-for (const id in schuif) pas(id);
-for (const id in vink) vink[id]($(id).checked);
-herstart(); cameraTerug(); zetPauze(loopt);
 const kN = v => nl(v / 1000, 1) + ' kN';
 const rolGraden = v => Math.abs(v) < .5 ? '0°' : nl(Math.abs(v), 0) + '°';
 let toen = 0, tegoed = 0, laatst = -1;
-requestAnimationFrame(function beeld(nu) {
+function beeld(nu) {
   const dt = Math.min(.05, (nu - toen) / 1000); toen = nu;
   if (loopt) {
     tegoed += dt / p.dt * snelheid;
@@ -865,7 +863,18 @@ requestAnimationFrame(function beeld(nu) {
   }
   teken(loopt ? dt * snelheid : 0);
   requestAnimationFrame(beeld);
-});
+}
+const velden = [...Object.keys(schuif), ...Object.keys(vink)], isVink = id => id in vink;
+const start = staat => {                                    // instellingen overleven een nieuwe versie van de pagina
+  for (const id of velden) if (staat && id in staat) $(id)[isVink(id) ? 'checked' : 'value'] = staat[id];
+  for (const id in schuif) pas(id);
+  for (const id in vink) vink[id]($(id).checked);
+  herstart(); cameraTerug(); zetPauze(loopt);
+  requestAnimationFrame(beeld);
+};
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => Object.fromEntries(velden.map(id => [id, isVink(id) ? $(id).checked : $(id).value])));
+if (hot?.ready) hot.ready(start); else start(hot?.data);
 }
 </script>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
