@@ -23,6 +23,9 @@ Docstrings, comments, CLI help text and on-screen labels are written in **Dutch*
 | `ball_in_waves.py` | 1D Boussinesq (Peregrine, flat bed) + floating 2D cylinder (x, z DOF) | matplotlib `FuncAnimation`, side view |
 | `ball_in_waves_3d.py` | 2D Boussinesq on Arakawa C grid + floating sphere (x, y, z DOF), two-way coupled | pyvista, interactive 3D (keys `d` = drop ball again, `k` = toggle colouring) |
 | `haven_golven.py` | 2D linear wave equation `u_tt = c²∇²u − damping` in a square harbour with an opening | pyvista 3D surface of the harbour interior only |
+| `zeilboot.html` | Zeilboot voor anker: lineaire golven (JONSWAP, eindige diepte), boot met 6 vrijheidsgraden, ankerketting van puntmassa's | WebGL 2, alleen HTML (geen Python-versie) |
+
+`zeilboot.html` splits into `<script id="model">` (physics, no DOM, can be run headless with a JS engine) and a second script with rendering and controls. On-screen text of the HTML pages is English; code comments are Dutch.
 
 ## Architecture of the ball-in-waves scripts
 

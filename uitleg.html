@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The math behind the waves</title>
-<meta name="description" content="Which formulas are behind the simulations of waves in a harbor and a floating ball? The wave equation and the Boussinesq equations explained.">
+<meta name="description" content="Which formulas are behind the simulations of waves in a harbor, a floating ball and a sailboat at anchor? The formulas explained.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -33,7 +33,7 @@ th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--lijn)
 <body>
 <main>
 <h1>The math behind the waves</h1>
-<p class="kop">The <a href="haven_golven.html">harbor</a> uses a single formula, the wave equation. The <a href="ball_in_waves_3d.html">floating ball</a> uses a more detailed model. This page explains how they work and where they stop being accurate.</p>
+<p class="kop">The <a href="haven_golven.html">harbor</a> uses a single formula, the wave equation. The <a href="ball_in_waves_3d.html">floating ball</a> uses a more detailed model. The <a href="zeilboot.html">sailboat</a> adds wind and an anchor chain. This page explains how they work and where they stop being accurate.</p>
 
 <h2>Waves in a harbor</h2>
 <h3>The wave equation</h3>
@@ -88,6 +88,27 @@ th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--lijn)
 </ul>
 <p>As the ball moves up and down, it pushes water away or leaves room for it. That goes back into the first equation, and this is how the ball makes its own ring waves.</p>
 
+<h2 id="boat">A sailboat at anchor</h2>
+<h3>Waves in shallow water</h3>
+<p>The sea is a sum of 16 sine waves with slightly different periods and directions. Together they make an irregular sea. The period <math><mi>T</mi></math> and the depth <math><mi>h</mi></math> set the length of each wave:</p>
+<div class="formule"><math display="block"><msup><mrow><mo>(</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mi>T</mi></mfrac><mo>)</mo></mrow><mn>2</mn></msup><mo>=</mo><mi>g</mi><mi>k</mi><mi>tanh</mi><mrow><mo>(</mo><mi>k</mi><mi>h</mi><mo>)</mo></mrow><mspace width="1em"/><mtext>with</mtext><mspace width=".6em"/><mi>k</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mi>L</mi></mfrac></math></div>
+<p>Waves that are too steep or too high for the depth would break, so the wave height is limited there.</p>
+<h3>The boat</h3>
+<p>The boat is 10 meters long and weighs 5.6 tonnes. It can move and turn in every direction:</p>
+<div class="formule"><math display="block"><mrow><mo>(</mo><mi>m</mi><mo>+</mo><msub><mi>m</mi><mtext>water</mtext></msub><mo>)</mo></mrow><mi mathvariant="normal" class="v">a</mi><mo>=</mo><msub><mi mathvariant="normal" class="v">F</mi><mtext>weight</mtext></msub><mo>+</mo><msub><mi mathvariant="normal" class="v">F</mi><mtext>pressure</mtext></msub><mo>+</mo><msub><mi mathvariant="normal" class="v">F</mi><mtext>drag</mtext></msub><mo>+</mo><msub><mi mathvariant="normal" class="v">F</mi><mtext>keel</mtext></msub><mo>+</mo><msub><mi mathvariant="normal" class="v">F</mi><mtext>wind</mtext></msub><mo>+</mo><msub><mi mathvariant="normal" class="v">F</mi><mtext>chain</mtext></msub></math></div>
+<ul>
+<li><strong>Pressure:</strong> added up over hundreds of small panels on the hull, including the pressure of the waves. This makes the boat float, roll and pitch.</li>
+<li><strong>Keel and rudder:</strong> work as wings under water. They resist sideways motion and slow down the rolling.</li>
+<li><strong>Wind:</strong> pushes on the hull, the mast and the rolled-up sails. Much of that push is near the bow, while the keel is in the middle. A gust from the side therefore turns the bow away, until the chain pulls it back.</li>
+</ul>
+<h3>The chain</h3>
+<p>The chain is split into 40 pieces with their own weight, drag and friction on the seabed. In calm water the chain hangs in a curve, and the pull at the bow follows from the horizontal pull <math><mi>H</mi></math>, the weight per meter <math><mi>w</mi></math> and the height <math><mi>z</mi></math> above the seabed:</p>
+<div class="formule"><math display="block"><mi>T</mi><mo>=</mo><mi>H</mi><mo>+</mo><mi>w</mi><mi>z</mi></math></div>
+<p>This holds as long as part of the chain lies on the seabed. The simulation matches this formula to within 1%. A gust first has to lift the chain, which softens the jerk. When the chain is pulled tight, the peaks become much higher.</p>
+<p>The anchor holds 9 kN when the pull is horizontal. The steeper the pull, the less it holds. That is why a longer chain helps.</p>
+<h3>What is left out</h3>
+<p>The boat does not change the waves around it, there is no current, and waves do not break. The hull and the wind forces are estimates for a typical yacht. Use the simulation to see how it works, not to decide how much chain you need.</p>
+
 <h2>Where the harbor model falls short</h2>
 <p>In the harbor model all waves travel at the same speed. In reality, a wave of length <math><mi>L</mi></math> travels at:</p>
 <div class="formule"><math display="block"><mi>c</mi><mo>=</mo><msqrt><mrow><mfrac><mrow><mi>g</mi></mrow><mrow><mi>k</mi></mrow></mfrac><mi>tanh</mi><mrow><mo>(</mo><mi>k</mi><mi>h</mi><mo>)</mo></mrow></mrow></msqrt><mspace width="1em"/><mtext>with</mtext><mspace width=".6em"/><mi>k</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mrow><mi>L</mi></mrow></mfrac></math></div>
@@ -102,7 +123,7 @@ th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--lijn)
 </tbody></table></div>
 <p style="margin-top:16px">Also, the waves do not break and the depth is the same everywhere, so they do not bend over shallow areas. The simulation shows well how waves move through a harbor, but it is not meant for reading off real wave heights.</p>
 
-<p class="bron">Made by <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. See also <a href="./">both simulations</a> or the <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">source code on GitHub</a>.</p>
+<p class="bron">Made by <a href="https://cvanderstoep.github.io/">Carlo van der Stoep</a>. See also <a href="./">all simulations</a> or the <a href="https://github.com/CvanderStoep/Project-Hydrodynamics">source code on GitHub</a>.</p>
 </main>
 <script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
 if(/\.github\.io$/.test(location.hostname)){window.goatcounter={path:location.pathname};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}

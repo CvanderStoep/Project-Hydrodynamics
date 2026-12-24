@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hydrodynamics in the browser</title>
-<meta name="description" content="Two interactive 3D simulations: a floating ball in waves and waves in a harbor.">
+<meta name="description" content="Three interactive 3D simulations: a sailboat at anchor, a floating ball in waves and waves in a harbor.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -27,8 +27,21 @@ main>p.bron{margin:44px 0 0}main>p.bron+p.bron{margin-top:12px}
 <body>
 <main>
 <h1>Hydrodynamics in the browser</h1>
-<p>Two simulations computed live in 3D. Rotate the camera, change the waves and see right away what happens.</p>
+<p>Three simulations computed live in 3D. Rotate the camera, change the waves and see right away what happens.</p>
 <div class="sims">
+<a href="zeilboot.html">
+<svg viewBox="0 0 400 230" aria-hidden="true">
+<rect width="400" height="230" fill="#dcecf7"/>
+<path d="M0 204Q200 194 400 206V230H0z" fill="#ccb585"/>
+<g transform="rotate(-3 270 104)"><path d="M262 112h34l-6 34h-20zM332 110h12l-3 24h-7z" fill="#9e2a1f"/><path d="M196 82L352 88L346 112Q270 126 222 110z" fill="#fff"/><path d="M196 82L352 88L351 93L200 88z" fill="#14335f"/><path d="M240 84l12-9h56l6 11z" fill="#e8e6df"/><path d="M262 78V6M262 8L199 82M262 8L350 88" fill="none" stroke="#5b6b78" stroke-width="2.5"/><path d="M262 66h64" stroke="#1f4678" stroke-width="7" stroke-linecap="round"/></g>
+<path d="M0 108Q50 94 100 108T200 108T300 108T400 108V206Q200 194 0 204z" fill="#2b7fcf" opacity=".6"/>
+<path d="M196 88C170 150 140 196 60 199" fill="none" stroke="#24343f" stroke-width="4" stroke-dasharray="7 3"/>
+<path d="M66 199H34M34 199l12-12M34 199l14 9" fill="none" stroke="#24343f" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<h2>Sailboat at anchor</h2>
+<p>Wind and waves pull a sailboat at its anchor chain in shallow water. See when the anchor starts to drag.</p>
+<b>Open the simulation</b>
+</a>
 <a href="ball_in_waves_3d.html">
 <svg viewBox="0 0 400 230" aria-hidden="true">
 <rect width="400" height="230" fill="#dcecf7"/>
