@@ -585,6 +585,49 @@ function bootVorm() {
   vin(D, [[.02, -3.65, -4.2], [-1.25, -3.75, -4.1]], .05, rood);
   return D;
 }
+function manVorm() {                                       // schipper, 1,80 m; voeten in de oorsprong, x naar voren
+  const D = [], shirt = [.62, .77, .93], broek = [.16, .22, .36], schoen = [.2, .25, .36], zool = [.93, .93, .9], huid = [.9, .68, .56], pet = [.1, .28, .58], wenk = [.56, .49, .43], bril = [.2, .2, .22];
+  const bol = (c, r, k, n = 10, tot = n) => {               // r = halve assen; tot = n / 2 geeft een halve bol
+    const f = (i, j) => { const a = Math.PI * i / n, b = Math.PI * j / n; return [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)]; };
+    const P = n => n.map((v, i) => c[i] + v * r[i]), N = n => norm(n.map((v, i) => v / r[i]));
+    for (let i = 0; i < tot; i++) for (let j = 0; j < 2 * n; j++) {
+      const a = f(i, j), b = f(i + 1, j), d = f(i + 1, j + 1), e = f(i, j + 1);
+      driehoek(D, P(a), P(b), P(d), k, N(a), N(b), N(d)); driehoek(D, P(a), P(d), P(e), k, N(a), N(d), N(e));
+    }
+  };
+  const lid = (a, b, r1, r2, k) => { buis(D, a, b, r1, r2, k, 14); bol(a, [r1, r1, r1], k); bol(b, [r2, r2, r2], k); };
+  const lijn = (P, r, k) => { for (let i = 1; i < P.length; i++) buis(D, P[i - 1], P[i], r, r, k, 6); };
+  for (const s of [1, -1]) {                                // bootschoenen, blote benen, korte broek
+    bol([.05, s * .15, .025], [.155, .058, .025], zool); bol([.05, s * .15, .055], [.145, .052, .045], schoen);
+    lid([0, s * .15, .09], [-.015, s * .14, .34], .042, .058, huid); lid([-.015, s * .14, .34], [.03, s * .125, .52], .058, .062, huid);
+    buis(D, [.03, s * .125, .55], [0, s * .09, .9], .092, .108, broek, 16);
+  }
+  bol([0, 0, .93], [.14, .185, .13], broek); bol([.01, 0, 1.18], [.155, .2, .27], shirt, 16); bol([0, 0, 1.38], [.12, .22, .1], shirt, 14);
+  // stuurboordhand aan het stuurwiel, bakboordhand in de zij; mouwen tot halverwege de bovenarm
+  for (const [schouder, elleboog, pols, hand] of [[[0, -.22, 1.38], [.1, -.32, 1.12], [.34, -.27, 1.02], [.39, -.26, 1.01]], [[0, .22, 1.38], [-.07, .4, 1.14], [.06, .23, .98], [.09, .19, .97]]]) {
+    const mouw = schouder.map((v, i) => v + .6 * (elleboog[i] - v));
+    bol(schouder, [.07, .07, .07], shirt); buis(D, schouder, mouw, .07, .072, shirt, 14);
+    lid(schouder, elleboog, .05, .045, huid); lid(elleboog, pols, .045, .034, huid); bol(hand, [.055, .042, .042], huid);
+  }
+  lid([0, 0, 1.44], [.01, 0, 1.56], .058, .054, huid);
+  // hoofd: blauwe pet met klep, dunne bril en een brede lach
+  const hx = (y, z) => .02 + .1 * Math.sqrt(Math.max(0, 1 - (y / .09) ** 2 - ((z - 1.66) / .117) ** 2));
+  bol([.02, 0, 1.66], [.1, .09, .117], huid, 24); bol([.027, 0, 1.597], [.081, .074, .06], huid, 24);
+  bol([.016, 0, 1.72], [.108, .098, .071], pet, 24, 12); bol([.105, 0, 1.722], [.088, .074, .007], pet, 16); bol([.016, 0, 1.791], [.01, .01, .006], pet);
+  bol([.121, 0, 1.647], [.02, .015, .014], huid); lijn([[.112, 0, 1.685], [.127, 0, 1.652]], .009, huid);
+  for (const s of [1, -1]) {
+    bol([.012, s * .096, 1.657], [.02, .011, .029], huid);
+    const y = s * .034;
+    bol([hx(y, 1.679) - .002, y, 1.679], [.005, .0115, .0055], [.97, .97, .95]); bol([hx(y, 1.679) + .003, y, 1.679], [.003, .0055, .006], [.38, .47, .47]); bol([hx(y, 1.679) + .0055, y, 1.679], [.0015, .0025, .003], [.05, .05, .06]);
+    lijn([.016, .034, .054].map((v, i) => [hx(v, 1.703) + .003, s * v, [1.7045, 1.708, 1.7005][i]]), .004, wenk);
+    const glas = [[.012, 1.69], [.036, 1.693], [.06, 1.689], [.062, 1.672], [.05, 1.659], [.024, 1.659], [.013, 1.67], [.012, 1.69]].map(([v, z]) => [.128 - 5 * v * v, s * v, z]);
+    lijn(glas, .0013, bril); lijn([glas[2], [.07, s * .091, 1.688], [.005, s * .1, 1.683]], .0022, bril);
+  }
+  lijn([[.127, -.012, 1.688], [.131, 0, 1.691], [.127, .012, 1.688]], .002, bril);
+  const mond = (d, z0, bocht) => [-.029, -.022, -.011, 0, .011, .022, .029].map(y => { const z = z0 + bocht * y * y; return [Math.max(hx(y, z), .027 + .081 * Math.sqrt(Math.max(0, 1 - (y / .074) ** 2 - ((z - 1.597) / .06) ** 2))) + d, y, z]; });
+  lijn(mond(-.001, 1.6065, 9), .0045, [.98, .97, .94]); lijn(mond(0, 1.601, 14), .0025, [.76, .4, .36]); lijn(mond(0, 1.6115, 5), .002, [.76, .4, .36]);
+  return D;
+}
 function ankerVorm() {                                      // ploeganker; x wijst naar de ketting
   const D = [], k = [.42, .45, .48];
   blok(D, [-.35, .75, .035, .035, .08, .04], [-.35, .75, .035, .035, .24, .14], k);
@@ -696,7 +739,7 @@ in float s; uniform vec3 tint; out vec4 kleur; void main(){ kleur = vec4(tint, s
   for (let j = 0; j <= NH; j++) rand.push(2 * Math.PI * j / NH, 0, 2 * Math.PI * j / NH, 1);
   const vaoW = gl.createVertexArray(); gl.bindVertexArray(vaoW); buffer(new Float32Array(rooster)); attr(0, 2); buffer(new Uint32Array(idx), gl.ELEMENT_ARRAY_BUFFER);
   const vaoR = gl.createVertexArray(); gl.bindVertexArray(vaoR); buffer(new Float32Array(rand)); attr(0, 2);
-  const mBoot = net(bootVorm()), mAnker = net(ankerVorm()), mSchakel = net(schakelVorm());
+  const mBoot = net(bootVorm()), mMan = net(manVorm()), mAnker = net(ankerVorm()), mSchakel = net(schakelVorm());
   gl.bindVertexArray(mSchakel.vao); const bufS = buffer(); attr(3, 3, 24, 0, 1); attr(4, 3, 24, 12, 1);
   const NS = 90, vegen = Array.from({length: NS}, (_, i) => ({x: 2 * ((i * .618) % 1) - 1, y: 2 * ((i * .414) % 1) - 1, z: .8 + 13 * ((i * .732) % 1) ** 1.4}));
   const vaoL = gl.createVertexArray(); gl.bindVertexArray(vaoL); const bufL = buffer(); attr(0, 4);
@@ -721,6 +764,9 @@ in float s; uniform vec3 tint; out vec4 kleur; void main(){ kleur = vec4(tint, s
     kies(pv);
     const nul = naarWereld(R, boot.zwaar);                  // vormen staan t.o.v. de waterlijn, de natuurkunde t.o.v. het zwaartepunt
     vorm(mBoot, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]], [boot.pos[0] - nul[0] - X, boot.pos[1] - nul[1] - Y, boot.pos[2] - nul[2]]);
+    // de schipper staat bij het stuurwiel en blijft zelf redelijk rechtop (alleen voor het oog)
+    const mz = norm([.35 * R[2], .35 * R[5], .35 * R[8] + .65]), my = norm(uit(mz, [R[0], R[3], R[6]])), mp = boot.punt(min3([-3.75, .3, 1.05], boot.zwaar));
+    vorm(mMan, [...uit(my, mz), ...my, ...mz], [mp[0] - X, mp[1] - Y, mp[2]]);
     const K = ketting.x, a = Math.atan2(K[4] - K[1], K[3] - K[0]);
     vorm(mAnker, [Math.cos(a), Math.sin(a), 0, -Math.sin(a), Math.cos(a), 0, 0, 0, 1], [K[0] - 1.1 * Math.cos(a) - X, K[1] - 1.1 * Math.sin(a) - Y, -p.diepte]);
     // schakels gelijkmatig over de ketting verdelen
