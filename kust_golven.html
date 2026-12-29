@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Waves approaching a coast</title>
+<meta name="description" content="Interactive 3D simulation of waves that roll toward a beach at an angle: they slow down, turn toward the coast, grow higher and break.">
+<meta name="claude:search" content="Interactive 3D simulation of waves approaching a coast at an angle, with shallow water effects: refraction, shoaling, breaking, run-up on the beach and longshore current. Choose a straight beach, a sandbar, a sandbar with a gap and rip current, a headland or a bay, and change the wave height, period and direction. Also known as a surf zone or beach wave simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a22);--laag:light-dark(#d5e7f3,#16303f);--hoog:light-dark(#f7fbff,#0c1a22);--ink:light-dark(#0b2a44,#e4eef2);--soft:light-dark(#435a6d,#a6bcc8);--line:light-dark(#c9d3da,#2b4250);--water:light-dark(#00608f,#58b7dc);--on:light-dark(#fff,#0c1a22);--zee:light-dark(#4c9fce,#2b7ba6);--zand:light-dark(#dcc79a,#8f7d58);--straal:light-dark(#c24e00,#ff9a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Overpass,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 320px;overflow:hidden}
+main{display:grid;grid-template:minmax(0,1fr) 170px/minmax(0,1fr);min-height:0}
+#beeld{position:relative;overflow:hidden;background:linear-gradient(var(--hoog),var(--laag))}
+#doek{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#doek:active{cursor:grabbing}
+header{position:absolute;left:24px;top:20px;right:24px;pointer-events:none;text-shadow:0 0 4px var(--hoog),0 0 10px var(--hoog)}
+h1{font-size:clamp(24px,3.4vw,40px);line-height:1.05;font-weight:800;margin:0 0 6px}
+header p{margin:0;color:var(--soft);font-variant-numeric:tabular-nums}
+#schaal{display:flex;gap:8px;align-items:center;margin-top:4px}#schaal[hidden]{display:none}
+#schaal i{width:120px;height:10px;border-radius:5px}
+#fout{position:absolute;inset:40% 24px auto;margin:0}
+#snede{position:relative;border-top:1px solid var(--line)}
+#profiel{display:block;width:100%;height:100%}
+aside{border-left:1px solid var(--line);padding:20px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+aside>*{flex:none}
+.knoppen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;font-weight:600;min-height:44px;border:1.5px solid var(--water);border-radius:6px;background:none;color:var(--water);cursor:pointer;padding:4px 8px}
+#pauze{background:var(--water);color:var(--on)}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.regel{display:grid;grid-template-columns:1fr auto;align-items:baseline}
+.regel label{font-weight:600}
+.regel output{color:var(--soft);font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;height:30px;margin:0;accent-color:var(--water);cursor:pointer}
+select{grid-column:1/-1;width:100%;min-height:44px;margin-top:6px;padding:4px 10px;font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1.5px solid var(--water);border-radius:6px;cursor:pointer}
+.vinken{display:grid}
+.vink{display:flex;gap:10px;align-items:center;min-height:36px;cursor:pointer;line-height:1.2}
+input[type=checkbox]{flex:none;width:20px;height:20px;margin:0;accent-color:var(--water)}
+.tip{margin:0;font-size:14px;color:var(--soft)}.tip a{color:var(--water)}
+@media(max-width:820px){
+body{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+main{grid-template-rows:minmax(0,1fr) 96px}
+header{left:16px;top:14px;right:16px}header p{font-size:14px}
+aside{border-left:0;border-top:1px solid var(--line);padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;max-height:42vh;font-size:14px}
+.knoppen,.vinken,.tip{grid-column:1/-1}.knoppen{grid-template-columns:repeat(4,1fr)}.knoppen button{font-size:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<div id="beeld">
+<canvas id="doek" aria-label="3D view of waves rolling toward the coast"></canvas>
+<header><h1>Waves approaching a coast</h1><p id="tijd"></p><p id="zee"></p><p id="branding"></p><p id="schaal" hidden><span id="van"></span><i id="balk"></i><span id="tot"></span></p></header>
+<p id="fout" hidden>This browser does not support WebGL 2, which the 3D view needs.</p>
+</div>
+<div id="snede"><canvas id="profiel" aria-label="Cross-section through the middle: water surface, wave height and seabed"></canvas></div>
+</main>
+<aside>
+<div class="regel"><label for="kust">Choose a coast</label><select id="kust"></select></div>
+<div class="knoppen">
+<button id="pauze">Pause</button><button id="opnieuw">Restart</button>
+<button id="camera">Reset camera</button><button id="standaard">Defaults</button>
+</div>
+<div class="regel"><label for="hoek">Wave direction</label><output id="hoek-uit"></output><input type="range" id="hoek" min="-60" max="60" step="5" value="40"></div>
+<div class="regel"><label for="hoogte">Wave height</label><output id="hoogte-uit"></output><input type="range" id="hoogte" min="0.2" max="2.5" step="0.1" value="1.2"></div>
+<div class="regel"><label for="periode">Wave period</label><output id="periode-uit"></output><input type="range" id="periode" min="4" max="12" step="0.5" value="8"></div>
+<div class="regel"><label for="vergroting">Exaggeration</label><output id="vergroting-uit"></output><input type="range" id="vergroting" min="1" max="6" step="0.5" value="3"></div>
+<div class="regel"><label for="snelheid">Speed</label><output id="snelheid-uit"></output><input type="range" id="snelheid" min="0.5" max="5" step="0.5" value="2"></div>
+<div class="regel"><label for="kleur">Color</label><select id="kleur"><option value="0">Natural</option><option value="1">Water level</option><option value="2">Average current</option></select></div>
+<div class="vinken">
+<label class="vink"><input type="checkbox" id="stralen" checked>Predicted wave paths</label>
+<label class="vink"><input type="checkbox" id="drijvers" checked>Floats drifting with the current</label>
+</div>
+<p class="tip">Drag to rotate, scroll or pinch to zoom.</p>
+<p class="tip"><a href="https://cvanderstoep.github.io/Project-Hydrodynamics/uitleg.html#coast">The math behind the waves</a></p>
+</aside>
+
+<script id="model">
+// Niet-hydrostatisch ondiepwatermodel met één laag (Stelling & Zijlema 2003, het principe achter SWASH).
+// Onbekenden: waterstand zeta (celmiddens), dieptegemiddelde snelheid u, v (celranden) en q, de extra
+// druk aan de bodem door verticale versnelling. Zonder q zijn het de gewone ondiepwatervergelijkingen.
+// x loopt van zee (0) naar land, y langs de kust; in y is het rekengebied periodiek.
+const G = 9.81;
+
+const KUSTEN = {
+  beach: 'Straight beach', sandbar: 'Sandbar', gap: 'Sandbar with a gap', headland: 'Headland', bay: 'Bay',
+};
+
+function maakParams() {
+  return {kust: 'beach', hoogte: 1.2, periode: 8, hoek: 40,   // golfhoogte [m], periode [s], richting [graden]
+    L: 290, dx: 1, dy: 2, breed: 240, diep: 8, dt: 0.05,      // breed = minimale lengte langs de kust
+    xVlak: 30, xKust: 250, strand: 1 / 14,                    // zeebodem vlak tot xVlak, waterlijn op xKust
+    wrijving: 0.01, breekAan: 0.6, breekUit: 0.3, droog: 0.01, qMin: 0.05,
+    dispersie: true, breken: true};
+}
+
+// Waterdiepte bij stil water; negatief = land. y = 0 is het midden van het beeld.
+function diepte(p, x, y) {
+  const klok = (s, b) => Math.exp(-.5 * (s / b) ** 2);
+  let X = x;
+  if (p.kust === 'headland' || p.kust === 'bay') {               // dieptelijnen buigen mee, op zee niet meer
+    const s = Math.min(Math.max((x - p.xVlak) / (p.xKust - 60 - p.xVlak), 0), 1);
+    X += (p.kust === 'headland' ? 42 : -26) * klok(y, 38) * s * s * (3 - 2 * s);
+  }
+  if (X <= p.xVlak) return p.diep;
+  if (X >= p.xKust) return -(X - p.xKust) * p.strand;
+  let d = p.diep * (p.xKust - X) / (p.xKust - p.xVlak);
+  if (p.kust === 'sandbar' || p.kust === 'gap')                  // zandbank 65 m uit de kust, eventueel met een mui
+    d -= 1.35 * klok(X - (p.xKust - 65), 13) * (p.kust === 'gap' ? 1 - .95 * klok(y, 14) : 1);
+  return d;
+}
+
+// Golfgetal volgens het model: omega² = g k² h / (1 + (kh)²/4); wijkt tot kh = 3 minder dan 4% af van tanh(kh)
+const golfgetal = (om, h) => om / Math.sqrt(G * h - om * om * h * h / 4);
+
+function maakKust(p) {
+  const w = {t: 0, fase: 0, amp: 0}, dx = p.dx, dt = p.dt, nx = w.nx = Math.round(p.L / dx);
+  const F = n => new Float64Array(n);
+  let ny, dy, n, jm, jp;
+  let z, d, H, u, v, fx, fy, un, vn, S, q, dz, breek, schuim, nat, diag, ox, oy, r, s, m, As, cp, inv, open, openV, act;
+  let gz, gzz, gu, gv, gzu, gzv, gb, gewicht = 0;
+
+  // Rekengebied langs de kust: precies een geheel aantal golven, zodat de scheve golf periodiek past
+  const rooster = () => {
+    w.omega = 2 * Math.PI / p.periode; w.k = golfgetal(w.omega, p.diep);
+    const th = p.hoek * Math.PI / 180; w.kx = w.k * Math.cos(th); w.ky = w.k * Math.sin(th);
+    const P = 2 * Math.PI / Math.abs(w.ky);
+    w.Ly = Math.abs(w.ky) < 1e-9 ? p.breed : Math.ceil(p.breed / P - 1e-9) * P;
+    w.ny = ny = Math.min(260, Math.round(w.Ly / p.dy)); w.dy = dy = w.Ly / ny; n = nx * ny;
+    jm = new Int32Array(ny); jp = new Int32Array(ny);
+    for (let j = 0; j < ny; j++) { jm[j] = (j + ny - 1) % ny; jp[j] = (j + 1) % ny; }
+    for (const a of ['z', 'd', 'H', 'v', 'fy', 'vn', 'S', 'q', 'dz', 'schuim', 'nat', 'gz', 'gzz', 'gu', 'gv', 'gzu', 'gzv', 'gb']) w[a] = F(n);
+    w.u = F(n + ny); w.fx = F(n + ny); w.breek = new Uint8Array(n);
+    ({z, d, H, u, v, fx, fy, vn, S, q, dz, breek, schuim, nat, gz, gzz, gu, gv, gzu, gzv, gb} = w);
+    un = F(n + ny);
+    [diag, oy, r, s, m, As, cp, inv] = Array.from({length: 8}, () => F(n)); ox = F(n + ny);
+    open = new Uint8Array(n + ny); openV = new Uint8Array(n); act = new Uint8Array(n);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) d[i * ny + j] = diepte(p, (i + .5) * dx, w.y(j));
+  };
+  w.y = j => (j + .5) * dy - w.Ly / 2;
+  w.reset = () => {
+    rooster(); w.t = 0; w.fase = 0; w.amp = 0; gewicht = 0; w.maxIt = 0;
+    for (let k = 0; k < n; k++) { z[k] = Math.max(0, -d[k]); H[k] = z[k] + d[k]; }
+  };
+  // Andere periode of richting: nieuw rooster, bestaande golven worden overgenomen
+  w.zetGolf = () => {
+    const o = {...w}; rooster();
+    for (let k = 0; k < o.z.length; k++) if (o.H[k] < .02) o.z[k] = 0;   // droog zand is geen waterstand
+    w.fase += (o.omega - w.omega) * w.t; w.amp *= .3;
+    for (let j = 0; j < ny; j++) for (const [veld, half] of [['z', .5], ['v', 0], ['u', .5], ['S', .5], ['q', .5], ['schuim', .5], ['nat', .5], ['gz', .5], ['gzz', .5], ['gu', .5], ['gv', .5], ['gzu', .5], ['gzv', .5], ['gb', .5]]) {
+      const f = ((j + half) * dy - w.Ly / 2 + o.Ly / 2) / o.dy - half, a = Math.floor(f), t = f - a;
+      const j0 = ((a % o.ny) + o.ny) % o.ny, j1 = (j0 + 1) % o.ny, A = o[veld], B = w[veld];
+      for (let i = 0, e = B.length / ny; i < e; i++) B[i * ny + j] = (1 - t) * A[i * o.ny + j0] + t * A[i * o.ny + j1];
+    }
+    for (let k = 0; k < n; k++) { z[k] = Math.max(z[k], -d[k]); H[k] = z[k] + d[k]; }
+  };
+
+  const lim = (a, b) => a * b <= 0 ? 0 : 2 * a * b / (a + b);  // Van Leer: tweede orde, zonder valse rimpels
+
+  // Divergentieoperator C van de massabalans in de laag; zijn getransponeerde geeft de drukgradiënt
+  const C = (a, b, k, j) => {                                  // a = u-achtig veld, b = v-achtig veld
+    const R = k + ny, i0 = k < ny, kn = k - j + jp[j], ks = k - j + jm[j];
+    return ((z[k] + (R < n ? d[R] : d[k])) * a[R] - (z[k] + (i0 ? d[k] : d[k - ny])) * a[k]) / dx
+      + ((z[k] + d[kn]) * b[kn] - (z[k] + d[ks]) * b[k]) / dy;
+  };
+
+  w.inkomend = (x, y, t) => w.amp * Math.sin(w.omega * t + w.fase - w.kx * x - w.ky * y);
+
+  w.stap = () => {
+    w.amp += (p.hoogte / 2 - w.amp) * dt / p.periode;          // golven zwellen rustig aan
+    const h0 = p.diep, cu = w.omega / (w.k * h0), ca = w.kx / w.k, sa = w.ky / w.k, terug = Math.sqrt(G / h0), cf = p.wrijving;
+    const dx1 = dt / dx, dy1 = dt / dy;                        // Courantgetal per m/s, voor de tweede-orde-correctie
+
+    // 1. impuls: helling van het water, advectie (impulsbehoudend, dus correcte brekers) en bodemwrijving
+    for (let j = 0; j < ny; j++) {                             // zeerand: golf erin, teruggekaatste golf eruit
+      const y = w.y(j);
+      un[j] = cu * ca * w.inkomend(0, y, w.t + dt / 2) + terug * (w.inkomend(dx / 2, y, w.t) - z[j]);
+      un[n + j] = 0; open[j] = 0; open[n + j] = 0;
+    }
+    for (let i = 1; i < nx; i++) for (let j = 0, k = i * ny; j < ny; j++, k++) {
+      const l = k - ny, zz = Math.max(z[k], z[l]), dm = Math.min(d[k], d[l]);
+      if (zz + dm < p.droog) { un[k] = 0; open[k] = 0; continue; }
+      open[k] = 1;
+      const c = u[k], Hg = Math.max(.5 * (H[k] + H[l]), p.droog), a = u[l], b = u[k + ny];
+      const qr = .5 * (fx[k] + fx[k + ny]), ql = .5 * (fx[l] + fx[k]);
+      const J = k - j, N = J + jp[j], Z = J + jm[j], vg = .25 * (v[k] + v[l] + v[N] + v[N - ny]);
+      const LX = .5 * Math.max(1 - Math.abs(c) * dx1, 0), LY = .5 * Math.max(1 - Math.abs(vg) * dy1, 0);
+      const ur = qr > 0 ? c + LX * lim(c - a, b - c) : b - (i < nx - 1 ? LX * lim(b - c, u[k + 2 * ny] - b) : 0);
+      const ul = ql > 0 ? a + (i > 1 ? LX * lim(a - u[l - ny], c - a) : 0) : c - LX * lim(c - a, b - c);
+      const qn = .5 * (fy[N] + fy[N - ny]), qz = .5 * (fy[k] + fy[l]);
+      const uN = u[N], uZ = u[Z];
+      const bo = qn > 0 ? c + LY * lim(c - uZ, uN - c) : uN - LY * lim(uN - c, u[J + jp[jp[j]]] - uN);
+      const on = qz > 0 ? uZ + LY * lim(uZ - u[J + jm[jm[j]]], c - uZ) : c - LY * lim(c - uZ, uN - c);
+      const adv = ((qr * (ur - c) - ql * (ul - c)) / dx + (qn * (bo - c) - qz * (on - c)) / dy) / Hg;
+      un[k] = (c + dt * (-G * (z[k] - z[l]) / dx - adv)) / (1 + dt * cf * Math.sqrt(c * c + vg * vg) / Hg);
+    }
+    for (let i = 0; i < nx; i++) for (let j = 0, k = i * ny; j < ny; j++, k++) {
+      const J = k - j, o = J + jm[j], zz = Math.max(z[k], z[o]), dm = Math.min(d[k], d[o]);
+      if (zz + dm < p.droog) { vn[k] = 0; openV[k] = 0; continue; }
+      openV[k] = 1;
+      const c = v[k], Hg = Math.max(.5 * (H[k] + H[o]), p.droog), N = J + jp[j];
+      const a = v[o], b = v[N], qn = .5 * (fy[k] + fy[N]), qz = .5 * (fy[o] + fy[k]);
+      const ug = .25 * (u[k] + u[k + ny] + u[o] + u[o + ny]);
+      const LX = .5 * Math.max(1 - Math.abs(ug) * dx1, 0), LY = .5 * Math.max(1 - Math.abs(c) * dy1, 0);
+      const bo = qn > 0 ? c + LY * lim(c - a, b - c) : b - LY * lim(b - c, v[J + jp[jp[j]]] - b);
+      const on = qz > 0 ? a + LY * lim(a - v[J + jm[jm[j]]], c - a) : c - LY * lim(c - a, b - c);
+      const qr = .5 * (fx[k + ny] + fx[o + ny]), ql = .5 * (fx[k] + fx[o]);
+      const vl = i ? v[k - ny] : cu * sa * w.inkomend(-dx / 2, w.y(j) - dy / 2, w.t), vr = i < nx - 1 ? v[k + ny] : c;
+      const rr = qr > 0 ? c + LX * lim(c - vl, vr - c) : vr - (i < nx - 2 ? LX * lim(vr - c, v[k + 2 * ny] - vr) : 0);
+      const ll = ql > 0 ? vl + (i > 1 ? LX * lim(vl - v[k - 2 * ny], c - vl) : 0) : c - LX * lim(c - vl, vr - c);
+      const adv = ((qr * (rr - c) - ql * (ll - c)) / dx + (qn * (bo - c) - qz * (on - c)) / dy) / Hg;
+      vn[k] = (c + dt * (-G * (z[k] - z[o]) / dy - adv)) / (1 + dt * cf * Math.sqrt(c * c + ug * ug) / Hg);
+    }
+
+    // 2. extra druk q: verticale versnelling van het water (dispersie). In een breker staat q uit: het
+    //    golffront wordt dan een bewegende watersprong, die vanzelf de juiste energie verliest.
+    if (p.dispersie) drukstap();
+    u.set(un); v.set(vn);
+
+    // 3. massabehoud: nieuwe waterstand
+    for (let i = 0; i <= nx; i++) for (let j = 0, k = i * ny; j < ny; j++, k++) {
+      const c = u[k]; if (!c) { fx[k] = 0; continue; }
+      if (!i) { fx[k] = c * H[k]; continue; }
+      const l = k - ny, dm = Math.min(d[k], d[l]); let e;
+      if (c > 0) e = z[l] + (H[l] > .3 && i > 1 ? .5 * (1 - Math.abs(c) * dx1) * lim(z[l] - z[l - ny], z[k] - z[l]) : 0);
+      else e = z[k] - (H[k] > .3 && i < nx - 1 ? .5 * (1 - Math.abs(c) * dx1) * lim(z[k] - z[l], z[k + ny] - z[k]) : 0);
+      fx[k] = c * Math.max(e + dm, 0);
+    }
+    for (let i = 0; i < nx; i++) for (let j = 0, k = i * ny; j < ny; j++, k++) {
+      const c = v[k]; if (!c) { fy[k] = 0; continue; }
+      const J = k - j, l = J + jm[j], dm = Math.min(d[k], d[l]); let e;
+      if (c > 0) e = z[l] + (H[l] > .3 ? .5 * (1 - Math.abs(c) * dy1) * lim(z[l] - z[J + jm[jm[j]]], z[k] - z[l]) : 0);
+      else e = z[k] - (H[k] > .3 ? .5 * (1 - Math.abs(c) * dy1) * lim(z[k] - z[l], z[J + jp[j]] - z[k]) : 0);
+      fy[k] = c * Math.max(e + dm, 0);
+    }
+    for (let k = 0, j = 0; k < n; k++) {
+      dz[k] = -(fx[k + ny] - fx[k]) / dx - (fy[k - j + jp[j]] - fy[k]) / dy;
+      z[k] = Math.max(z[k] + dt * dz[k], -d[k]); H[k] = z[k] + d[k];
+      if (++j === ny) j = 0;
+    }
+    // breken: waar het water sneller stijgt dan een deel van de golfsnelheid (Smit e.a. 2013)
+    if (p.breken) {
+      m.set(breek);
+      for (let k = 0, j = 0; k < n; k++) {
+        const cg = Math.sqrt(G * H[k]), J = k - j;
+        const buur = m[k] || (k >= ny && m[k - ny]) || (k < n - ny && m[k + ny]) || m[J + jp[j]] || m[J + jm[j]];
+        breek[k] = H[k] > p.qMin && dz[k] > (buur ? p.breekUit : p.breekAan) * cg ? 1 : 0;
+        if (++j === ny) j = 0;
+      }
+    }
+    w.t += dt; w.stappen = (w.stappen | 0) + 1;
+    if (w.stappen % 4 === 0) volgen(4 * dt);
+  };
+
+  // A q = b oplossen met geconjugeerde gradiënten; voorconditionering: exact oplossen per lijn in x
+  const drukstap = () => {
+    for (let k = 0; k < n; k++) { act[k] = H[k] > p.qMin && !breek[k] ? 1 : 0; diag[k] = act[k] ? 2 / H[k] : 1; }
+    ox.fill(0);
+    for (let k = ny; k < n; k++) if (open[k]) {
+      const l = k - ny, g = 1 / Math.max(H[k] + H[l], 2 * p.droog), a = (z[l] + d[k]) / dx, b = (z[k] + d[l]) / dx;
+      if (act[l]) diag[l] += a * a * g;
+      if (act[k]) { diag[k] += b * b * g; if (act[l]) ox[k] = -a * b * g; }
+    }
+    for (let i = 0; i < nx; i++) for (let j = 0, k = i * ny; j < ny; j++, k++) {
+      oy[k] = 0; if (!openV[k]) continue;
+      const l = i * ny + jm[j], g = 1 / Math.max(H[k] + H[l], 2 * p.droog), a = (z[l] + d[k]) / dy, b = (z[k] + d[l]) / dy;
+      if (act[l]) diag[l] += a * a * g;
+      if (act[k]) { diag[k] += b * b * g; if (act[l]) oy[k] = -a * b * g; }
+    }
+    for (let k = 0; k < n; k++) {
+      inv[k] = 1 / (diag[k] - (k >= ny ? ox[k] * cp[k - ny] : 0)); cp[k] = k < n - ny ? ox[k + ny] * inv[k] : 0;
+    }
+    const maal = (x, y) => {
+      for (let k = 0, j = 0; k < n; k++) {
+        const J = k - j, N = J + jp[j];
+        y[k] = diag[k] * x[k] + (k >= ny ? ox[k] * x[k - ny] : 0) + (k < n - ny ? ox[k + ny] * x[k + ny] : 0) + oy[k] * x[J + jm[j]] + oy[N] * x[N];
+        if (++j === ny) j = 0;
+      }
+    };
+    const voor = (x, y) => {
+      for (let k = 0; k < n; k++) y[k] = (x[k] - (k >= ny ? ox[k] * y[k - ny] : 0)) * inv[k];
+      for (let k = n - ny - 1; k >= 0; k--) y[k] -= cp[k] * y[k + ny];
+    };
+    let bb = 0;
+    for (let k = 0; k < n; k++) if (!act[k]) q[k] = 0;         // beginschatting: q van de vorige stap
+    maal(q, As);
+    for (let k = 0, j = 0; k < n; k++) {
+      const b = act[k] ? -(C(un, vn, k, j) + S[k]) / dt : 0; bb += b * b; r[k] = b - As[k];
+      if (++j === ny) j = 0;
+    }
+    voor(r, m); s.set(m);
+    let rm = 0, it = 0; for (let k = 0; k < n; k++) rm += r[k] * m[k];
+    for (; it < 60; it++) {
+      let rr = 0; for (let k = 0; k < n; k++) rr += r[k] * r[k];
+      if (rr <= 1e-6 * bb + 1e-12) break;
+      maal(s, As); let sAs = 0; for (let k = 0; k < n; k++) sAs += s[k] * As[k];
+      const al = rm / sAs; for (let k = 0; k < n; k++) { q[k] += al * s[k]; r[k] -= al * As[k]; }
+      voor(r, m); let nw = 0; for (let k = 0; k < n; k++) nw += r[k] * m[k];
+      const be = nw / rm; rm = nw; for (let k = 0; k < n; k++) s[k] = m[k] + be * s[k];
+    }
+    w.it = it;
+    for (let k = ny; k < n; k++) if (open[k]) {
+      const l = k - ny; un[k] += dt / Math.max(H[k] + H[l], 2 * p.droog) * ((z[l] + d[k]) * q[l] - (z[k] + d[l]) * q[k]) / dx;
+    }
+    for (let i = 0; i < nx; i++) for (let j = 0, k = i * ny; j < ny; j++, k++) if (openV[k]) {
+      const l = i * ny + jm[j]; vn[k] += dt / Math.max(H[k] + H[l], 2 * p.droog) * ((z[l] + d[k]) * q[l] - (z[k] + d[l]) * q[k]) / dy;
+    }
+    // S = verticale snelheid aan het oppervlak + die aan de bodem
+    for (let k = 0, j = 0; k < n; k++) { S[k] = H[k] > p.qMin ? -C(un, vn, k, j) : 0; if (++j === ny) j = 0; }
+  };
+
+  // Schuim, nat zand en lopende gemiddelden (over ongeveer vier golven)
+  const volgen = T => {
+    const tau = Math.min(gewicht += T, 4 * p.periode), f = T / tau, uit = Math.exp(-T / 5), droog = T / 40;
+    m.set(schuim);
+    for (let k = 0, j = 0; k < n; k++) {
+      const J = k - j, N = J + jp[j], Z = J + jm[j], U = .5 * (u[k] + u[k + ny]), V = .5 * (v[k] + v[N]), isNat = H[k] > .02;
+      let a = m[k];
+      a -= T * (U > 0 ? (k >= ny ? U * (a - m[k - ny]) : 0) : (k < n - ny ? U * (m[k + ny] - a) : 0)) / dx;
+      a -= T * (V > 0 ? V * (a - m[Z]) : V * (m[N] - a)) / dy;
+      schuim[k] = breek[k] ? 1 : Math.min(Math.max(a, 0), 1) * uit;
+      nat[k] = isNat ? 1 : Math.max(0, nat[k] - droog);
+      const e = z[k];
+      gz[k] += f * (e - gz[k]); gzz[k] += f * (e * e - gzz[k]); gu[k] += f * (U - gu[k]); gv[k] += f * (V - gv[k]);
+      gzu[k] += f * (e * U - gzu[k]); gzv[k] += f * (e * V - gzv[k]); gb[k] += f * (breek[k] - gb[k]);
+      if (++j === ny) j = 0;
+    }
+  };
+  // Gemeten golfhoogte (4 × standaardafwijking / √2 voor een sinus) en looprichting in graden
+  w.golfhoogte = k => Math.sqrt(8 * Math.max(gzz[k] - gz[k] * gz[k], 0));
+  w.richting = k => Math.atan2(gzv[k] - gz[k] * gv[k], gzu[k] - gz[k] * gu[k]) * 180 / Math.PI;
+  w.reset();
+  return w;
+}
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+for (const [id, naam] of Object.entries(KUSTEN)) $('kust').add(new Option(naam, id));
+const p = maakParams(), sim = maakKust(p);
+const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const nl = (v, d = 0) => v.toLocaleString('en-GB', {minimumFractionDigits: d, maximumFractionDigits: d});
+let loopt = !rustig, snelheid = 2, K = 3, kleur = 0, melding = '';
+const B = p.breed / 2, graad = Math.PI / 180;                // in beeld: y van −B tot B
+
+// ------------------------------------------------------------------ camera
+const min3 = (a, b) => a.map((v, i) => v - b[i]);
+const kruis = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const punt = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const norm = a => { const l = Math.hypot(...a); return a.map(v => v / l); };
+const CAM = {doel: [150, 0, -8], d: 430, hoek: -142 * graad, kantel: 33 * graad, zoom: 1, F: 1 / Math.tan(20 * graad)};
+const cam = {...CAM};
+function kijk() {
+  const doek = $('doek'), asp = doek.clientWidth / doek.clientHeight || 1, F = cam.F, X = F / asp;
+  const d = cam.d * Math.max(1, 1.45 / asp) / cam.zoom, ck = Math.cos(cam.kantel);
+  const doel = [cam.doel[0], cam.doel[1], cam.doel[2] + (asp < 1 ? 45 : 0)];                 // smal scherm: ruimte voor de tekst
+  const oog = [doel[0] + d * ck * Math.cos(cam.hoek), doel[1] + d * ck * Math.sin(cam.hoek), doel[2] + d * Math.sin(cam.kantel)];
+  const v = norm(min3(doel, oog)), r = norm(kruis(v, [0, 0, 1])), o = kruis(r, v);
+  const n = 4, f = 4000, A = (f + n) / (n - f), C = 2 * f * n / (n - f), m = [];
+  for (let i = 0; i < 3; i++) m.push(X * r[i], F * o[i], -A * v[i], v[i]);
+  m.push(-X * punt(r, oog), -F * punt(o, oog), A * punt(v, oog) + C, -punt(v, oog));
+  return {m, oog};
+}
+
+// ------------------------------------------------------------------ drijvers
+// Kleine drijvers in de branding: ze volgen het water en laten zo de stroming langs de kust zien
+const drijvers = Array.from({length: 44}, () => ({x: 0, y: 0, droog: 0}));
+const legDrijver = q => { q.x = 178 + 62 * Math.random(); q.y = (2 * Math.random() - 1) * B; q.droog = 0; };
+const drijf = dt => {
+  const {nx, ny, dy, Ly, u, v, H} = sim;
+  for (const q of drijvers) {
+    const i = Math.min(Math.max(Math.floor(q.x / p.dx), 0), nx - 1), a = (q.y + Ly / 2) / dy, j = ((Math.floor(a) % ny) + ny) % ny, k = i * ny + j;
+    if (H[k] < .06) { if ((q.droog += dt) > 12) legDrijver(q); continue; }
+    const tx = q.x / p.dx - i, ty = a - Math.floor(a);
+    q.x += dt * ((1 - tx) * u[k] + tx * u[k + ny]); q.y += dt * ((1 - ty) * v[k] + ty * v[i * ny + (j + 1) % ny]);
+    if (q.y > B) q.y -= 2 * B; else if (q.y < -B) q.y += 2 * B;
+    if (q.x < 60) legDrijver(q);                              // ver naar zee: opnieuw beginnen
+  }
+};
+
+// ------------------------------------------------------------------ golfstralen
+// Lineaire theorie (Snellius): een golf buigt naar de kant waar hij langzamer loopt.
+//   d(theta)/ds = (sin(theta) dc/dx − cos(theta) dc/dy) / c
+function golfstralen() {
+  const c = (x, y) => { const h = Math.max(diepte(p, x, y), .1); return sim.omega / golfgetal(sim.omega, h); };
+  const lijnen = [], th0 = p.hoek * graad, uitloop = Math.abs(Math.tan(th0)) * p.L + 20;
+  for (let y0 = -B - uitloop; y0 <= B + uitloop; y0 += 24) {
+    let x = 0, y = y0, th = th0; const l = [[x, y]];
+    const f = (x, y, th) => { const s = Math.sin(th), k = Math.cos(th); return [k, s, (s * (c(x + .5, y) - c(x - .5, y)) - k * (c(x, y + .5) - c(x, y - .5))) / c(x, y)]; };
+    for (let i = 0; i < 700 && diepte(p, x, y) > .25 && x >= 0; i++) {
+      const a = f(x, y, th), b = f(x + .5 * a[0], y + .5 * a[1], th + .5 * a[2]);
+      x += b[0]; y += b[1]; th += b[2]; l.push([x, y]);
+    }
+    lijnen.push(l);
+  }
+  return lijnen;
+}
+
+// ------------------------------------------------------------------ WebGL
+const gl = $('doek').getContext('webgl2', {antialias: true, alpha: true, premultipliedAlpha: true});
+let teken = () => {}, zetStralen = () => {};
+if (!gl) $('fout').hidden = false; else {
+  // Alle hoekpunten: (x, y, laag). laag 0 = onderkant, 1 = bodem, 2 = wateroppervlak, 3 = bovenkant waterwand, 4 = golfstraal
+  const VS = `#version 300 es
+precision highp float; precision highp sampler2D;
+layout(location=0) in vec3 a; uniform mat4 mvp; uniform sampler2D A, D; uniform float K, dx, dy, Ly, punt; uniform vec3 oog;
+out vec3 pos; out vec4 va, vd; flat out int laag;
+vec4 haal(sampler2D t, vec2 q){
+  ivec2 n = textureSize(t, 0); vec2 f = vec2((q.y + Ly * .5) / dy - .5, clamp(q.x / dx - .5, 0., float(n.y) - 1.001)), b = floor(f), s = f - b; ivec2 i = ivec2(b);
+  int j0 = ((i.x % n.x) + n.x) % n.x, j1 = (j0 + 1) % n.x;
+  return mix(mix(texelFetch(t, ivec2(j0, i.y), 0), texelFetch(t, ivec2(j1, i.y), 0), s.x), mix(texelFetch(t, ivec2(j0, i.y + 1), 0), texelFetch(t, ivec2(j1, i.y + 1), 0), s.x), s.y);
+}
+void main(){
+  va = haal(A, a.xy); vd = haal(D, a.xy); laag = int(a.z);
+  float z = laag == 0 ? ${(-p.diep - 1.5).toFixed(2)} : laag == 1 ? vd.x : laag == 2 ? va.x : max(vd.x, va.x);
+  pos = vec3(a.xy, z * K + (laag == 4 ? .5 : 0.));
+  gl_Position = mvp * vec4(pos, 1.);
+  gl_PointSize = clamp(punt / distance(pos, oog), 5., 40.);
+}`;
+  const FS = `#version 300 es
+precision highp float;
+in vec3 pos; in vec4 va, vd; flat in int laag; uniform vec3 oog; uniform float K, t, schaal; uniform int soort, stijl; uniform vec3 vlakN; out vec4 kleur;
+float rnd(vec2 q){ q = fract(q * vec2(.1031, .1030)); q += dot(q, q.yx + 33.33); return fract((q.x + q.y) * q.x); }
+float ruis(vec2 q){ vec2 i = floor(q), f = q - i; f = f * f * (3. - 2. * f); return mix(mix(rnd(i), rnd(i + vec2(1,0)), f.x), mix(rnd(i + vec2(0,1)), rnd(i + vec2(1,1)), f.x), f.y); }
+vec3 verloop(vec3 s[5], float x){ x = clamp(x, 0., 1.) * 4.; int i = min(int(x), 3); return mix(s[i], s[i + 1], x - float(i)); }
+const vec3 ZON = normalize(vec3(-.52, -.38, .62));
+void main(){
+  if (soort == 4) { kleur = vec4(1., .54, .12, .9); return; }                                 // golfstraal
+  if (soort == 5) {                                                                           // drijver
+    vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) discard;
+    float l = .55 + .5 * max(dot(vec3(q.x, -q.y, sqrt(1. - r)), normalize(vec3(-.4, .7, .6))), 0.);
+    kleur = vec4((r > .72 ? vec3(.35, .05, .02) : vec3(.95, .25, .12)) * l, 1.); return;
+  }
+  vec3 oogr = normalize(oog - pos);
+  if (soort == 1) {                                                                           // zand
+    vec3 n = normalize(cross(dFdx(pos), dFdy(pos))); if (n.z < 0.) n = -n;
+    vec3 c = mix(vec3(.90, .81, .62), vec3(.66, .56, .39), clamp(vd.w, 0., 1.) * .75);
+    c *= .94 + .1 * ruis(pos.xy * .7) + .05 * ruis(pos.xy * 3.);
+    kleur = vec4(c * (.5 + .55 * max(dot(n, ZON), 0.) / ZON.z), 1.); return;
+  }
+  if (soort == 2) { kleur = vec4(vec3(.80, .70, .50) * (.72 + .2 * abs(vlakN.x)), 1.); return; }  // zandwand
+  if (soort == 3) { kleur = vec4(mix(vec3(.05, .33, .50), vec3(.10, .45, .62), abs(vlakN.x)), .72); return; }  // waterwand
+  float diep = max(va.x - vd.x, 0.);
+  vec3 n = normalize(vec3(-K * va.yz, 1.));
+  vec3 nl = normalize(vec3(-K * 2.2 * va.yz, 1.));                                            // sterkere helling voor het licht
+  vec3 c; float dek;
+  if (stijl == 0) {
+    c = mix(vec3(.16, .60, .64), vec3(.02, .23, .38), 1. - exp(-diep * .38));
+    dek = 1. - exp(-diep * 1.3);
+    float licht = .25 + 1.15 * max(dot(nl, ZON), 0.);
+    float fr = .03 + .5 * pow(1. - max(dot(n, oogr), 0.), 4.);
+    vec3 fijn = normalize(n + .10 * vec3(ruis(pos.xy * .9 + t * .8) - .5, ruis(pos.xy * .9 - t * .7 + 40.) - .5, 0.));
+    c = mix(c * licht, vec3(.74, .86, .94), fr) + vec3(1., .96, .85) * .55 * pow(max(dot(fijn, normalize(ZON + oogr)), 0.), 90.);
+    dek = max(dek, .22);
+  } else {
+    c = stijl == 1 ? verloop(vec3[](vec3(.03,.18,.40), vec3(.08,.34,.62), vec3(.24,.56,.82), vec3(.56,.79,.93), vec3(.96,.99,1.)), .5 + .5 * vd.y / schaal)
+      : verloop(vec3[](vec3(.10,.22,.42), vec3(.16,.47,.62), vec3(.40,.72,.55), vec3(.97,.80,.30), vec3(.86,.22,.12)), vd.y / schaal);
+    c *= .5 + .75 * max(dot(nl, ZON), 0.); dek = .94;
+  }
+  float s = va.w, w = .65 * ruis(pos.xy * vec2(.32, .22)) + .35 * ruis(pos.xy * vec2(1., .8) + 9.);   // schuim
+  float f = smoothstep(.92 - s, 1.42 - s, w + .2) * smoothstep(.02, .2, s) * (stijl == 0 ? .95 : .4);
+  kleur = vec4(mix(c, vec3(.97, .99, 1.) * (.78 + .3 * max(dot(n, ZON), 0.)), f), max(dek, f));
+}`;
+  const q = gl.createProgram();
+  for (const [s0, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+    const s = gl.createShader(s0); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(q, s);
+  }
+  gl.linkProgram(q); gl.useProgram(q);
+  const plek = {}, U = n => plek[n] ??= gl.getUniformLocation(q, n);
+
+  const net = (data, idx) => {
+    const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    if (data) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    if (idx) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(idx), gl.STATIC_DRAW); }
+    return {vao, buf, n: idx ? idx.length : data ? data.length / 3 : 0};
+  };
+  const mx = p.L, my = 160, vl = [[], []], idx = [];
+  for (let i = 0; i <= mx; i++) for (let j = 0; j <= my; j++) for (const l of [1, 2]) vl[l - 1].push(i * p.L / mx, -B + 2 * B * j / my, l);
+  for (let i = 0; i < mx; i++) for (let j = 0; j < my; j++) { const a = i * (my + 1) + j, b = a + my + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const bodem = net(vl[0], idx), vlak = net(vl[1], idx);
+  // vier zijwanden van het blok: zand onderin, water erboven
+  const wanden = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([ax, ay]) => {
+    const m = ax ? my : mx, zand = [], water = [];
+    for (let i = 0; i <= m; i++) {
+      const x = ax ? (ax < 0 ? 0 : p.L) : i * p.L / m, y = ax ? -B + 2 * B * i / m : ay * B;
+      zand.push(x, y, 0, x, y, 1); water.push(x, y, 1, x, y, 3);
+    }
+    return {n: [ax, ay, 0], zand: net(zand), water: net(water)};
+  });
+  const straal = net(), boei = net();
+  zetStralen = () => {                                        // linten van 0,8 m breed met een pijlpunt op zee
+    const d = [], binnen = y => Math.abs(y) <= B;
+    for (const l of golfstralen()) for (let i = 1; i < l.length; i++) {
+      const [x0, y0] = l[i - 1], [x1, y1] = l[i]; if (!binnen(y0) || !binnen(y1)) continue;
+      const s = i - 1, pijl = s % 60, b0 = s > 20 && pijl < 7 ? 2.8 * (1 - pijl / 7) + .1 : .4, b1 = s > 20 && pijl < 7 ? 2.8 * (1 - (pijl + 1) / 7) + .1 : .4;
+      const L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+      const P = [[x0 + b0 * nx, y0 + b0 * ny], [x0 - b0 * nx, y0 - b0 * ny], [x1 + b1 * nx, y1 + b1 * ny], [x1 - b1 * nx, y1 - b1 * ny]];
+      for (const e of [0, 1, 2, 2, 1, 3]) d.push(...P[e], 4);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, straal.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); straal.n = d.length / 3;
+  };
+
+  const tex = [0, 1].map(i => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST);
+    return t;
+  });
+  let A = new Float32Array(0), D = A;
+  gl.enable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  teken = () => {
+    const {nx, ny, dy, z, d, H, schuim, nat, gu, gv} = sim, n = nx * ny;
+    if (A.length !== 4 * n) { A = new Float32Array(4 * n); D = new Float32Array(4 * n); }
+    for (let i = 0, k = 0; i < nx; i++) for (let j = 0; j < ny; j++, k++) {
+      const J = i * ny, o = J + (j ? j - 1 : ny - 1), b = J + (j < ny - 1 ? j + 1 : 0), l = i ? k - ny : k, r = i < nx - 1 ? k + ny : k, e = 4 * k;
+      let h = z[k], gx = 0, gy = 0;
+      if (H[k] > .012) {
+        const L = H[l] > .012 ? z[l] : h, R = H[r] > .012 ? z[r] : h, O = H[o] > .012 ? z[o] : h, N = H[b] > .012 ? z[b] : h;
+        gx = (R - L) / (2 * p.dx); gy = (N - O) / (2 * dy);
+      } else {                                                // droog: oppervlak net onder het zand, zodat de waterlijn klopt
+        let m = -9; for (const c of [l, r, o, b]) if (H[c] > .012) m = Math.max(m, z[c]);
+        h = Math.min(m > -9 ? m : -d[k] - .12, -d[k] - .02);
+      }
+      A[e] = h; A[e + 1] = gx; A[e + 2] = gy; A[e + 3] = schuim[k];
+      D[e] = -d[k]; D[e + 1] = kleur === 2 ? Math.hypot(gu[k], gv[k]) : z[k]; D[e + 2] = H[k]; D[e + 3] = nat[k];
+    }
+    [A, D].forEach((a, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ny, nx, 0, gl.RGBA, gl.FLOAT, a); });
+
+    const c = gl.canvas, s = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * s), h = Math.round(c.clientHeight * s);
+    if (c.width !== W || c.height !== h) { c.width = W; c.height = h; }
+    gl.viewport(0, 0, W, h); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const k = kijk();
+    gl.uniformMatrix4fv(U('mvp'), false, k.m); gl.uniform3fv(U('oog'), k.oog); gl.uniform1i(U('A'), 0); gl.uniform1i(U('D'), 1);
+    gl.uniform1f(U('K'), K); gl.uniform1f(U('dx'), p.dx); gl.uniform1f(U('dy'), dy); gl.uniform1f(U('Ly'), sim.Ly); gl.uniform1f(U('t'), sim.t % 1000);
+    gl.uniform1f(U('punt'), 3.2 * cam.F * h / 2); gl.uniform1i(U('stijl'), kleur); gl.uniform1f(U('schaal'), kleurschaal());
+    const zet = (m, soort, vorm) => {
+      gl.uniform1i(U('soort'), soort); gl.bindVertexArray(m.vao);
+      if (vorm === undefined) gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); else if (m.n) gl.drawArrays(vorm, 0, m.n);
+    };
+    const voor = w => w.n[0] ? (w.n[0] < 0 ? k.oog[0] < 0 : k.oog[0] > p.L) : w.n[1] * k.oog[1] > B;
+    gl.disable(gl.BLEND); zet(bodem, 1);
+    for (const w of wanden) { gl.uniform3fv(U('vlakN'), w.n); zet(w.zand, 2, gl.TRIANGLE_STRIP); }
+    gl.enable(gl.BLEND); zet(vlak, 0);
+    for (const w of wanden) if (voor(w)) { gl.uniform3fv(U('vlakN'), w.n); zet(w.water, 3, gl.TRIANGLE_STRIP); }
+    if ($('stralen').checked) zet(straal, 4, gl.TRIANGLES);
+    if ($('drijvers').checked) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, boei.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(drijvers.flatMap(q => [q.x, q.y, 4])), gl.DYNAMIC_DRAW);
+      boei.n = drijvers.length; zet(boei, 5, gl.POINTS);
+    }
+  };
+}
+const kleurschaal = () => kleur === 2 ? 1.5 : Math.max(.7 * p.hoogte, .1);
+
+// ------------------------------------------------------------------ doorsnede door het midden (y = 0)
+const pr = $('profiel').getContext('2d');
+let stijlen = {}, stijlT = -1e9;
+function profiel(nu) {
+  if (nu - stijlT > 1000) { const s = getComputedStyle(document.body); stijlT = nu;   // canvas kent light-dark() niet: laat de browser oplossen
+    const t = document.createElement('i'); document.body.append(t);
+    for (const n of ['ink', 'soft', 'line', 'zee', 'zand', 'straal']) { t.style.color = `var(--${n})`; stijlen[n] = getComputedStyle(t).color; }
+    t.remove(); stijlen.font = s.fontFamily; }
+  const c = pr.canvas, s = Math.min(devicePixelRatio || 1, 2), W = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(W * s) || c.height !== Math.round(h * s)) { c.width = Math.round(W * s); c.height = Math.round(h * s); }
+  pr.setTransform(s, 0, 0, s, 0, 0); pr.clearRect(0, 0, W, h);
+  const {nx, ny, z, d, H, gz} = sim, j = ny >> 1, smal = W < 600, X = i => 48 + (i + .5) / nx * (W - 64), top = 3.6, onder = -p.diep - .8, Y = v => 8 + (top - v) / (top - onder) * (h - 16);
+  const lijn = f => { for (let i = 0; i < nx; i++) pr[i ? 'lineTo' : 'moveTo'](X(i), Y(f(i * ny + j, i))); };
+  const vul = (kl, f) => { pr.fillStyle = kl; pr.beginPath(); lijn(f); pr.lineTo(X(nx - 1), h); pr.lineTo(X(0), h); pr.fill(); };
+  vul(stijlen.zee, k => z[k]); vul(stijlen.zand, k => -d[k]);
+  pr.lineWidth = 1; pr.strokeStyle = stijlen.soft; pr.setLineDash([3, 4]); pr.beginPath(); pr.moveTo(X(0), Y(0)); pr.lineTo(X(nx - 1), Y(0)); pr.stroke(); pr.setLineDash([]);
+  pr.lineWidth = 2; pr.strokeStyle = stijlen.straal;          // omhullende: gemiddelde stand ± halve golfhoogte
+  for (const t of [.5, -.5]) { pr.beginPath(); let pen = false;
+    for (let i = 0; i < nx; i++) { const k = i * ny + j; if (H[k] < .02 && d[k] < 0) break; pr[pen ? 'lineTo' : 'moveTo'](X(i), Y(Math.max(gz[k] + t * sim.golfhoogte(k), -d[k]))); pen = true; } pr.stroke(); }
+  pr.font = `${smal ? 12 : 14}px ${stijlen.font}`; pr.fillStyle = stijlen.ink; pr.textBaseline = 'middle'; pr.textAlign = 'right';
+  for (const v of [0, -4, -8]) pr.fillText(v ? `${-v} m` : '0', 40, Y(v));
+  pr.textAlign = 'left'; pr.fillText('Cross-section through the middle', 56, Y(2.9));
+  if (!smal) { const b = pr.measureText('Cross-section through the middle').width; pr.fillStyle = stijlen.straal; pr.fillText('measured wave height', 56 + b + 16, Y(2.9)); }
+}
+
+// ------------------------------------------------------------------ bediening
+let wacht = 0;
+const golfAnders = () => { clearTimeout(wacht); wacht = setTimeout(() => { sim.zetGolf(); zetStralen(); }, 120); };
+const schuif = {
+  hoek: [v => { if (v !== p.hoek) { p.hoek = v; golfAnders(); } }, v => v ? `${nl(Math.abs(v))}° from the ${v > 0 ? 'right' : 'left'}` : 'Straight on'],
+  hoogte: [v => p.hoogte = v, v => nl(v, 1) + ' m'],
+  periode: [v => { if (v !== p.periode) { p.periode = v; golfAnders(); } }, v => nl(v, 1) + ' s'],
+  vergroting: [v => K = v, v => nl(v, 1) + '×'],
+  snelheid: [v => snelheid = v, v => nl(v, 1) + '×'],
+};
+const pas = id => { const v = +$(id).value; schuif[id][0](v); $(id + '-uit').textContent = schuif[id][1](v); };
+const zetPauze = aan => { loopt = aan; $('pauze').textContent = aan ? 'Pause' : 'Resume'; };
+const zetKleur = () => {
+  kleur = +$('kleur').value; $('schaal').hidden = !kleur;
+  $('balk').style.background = kleur === 1 ? 'linear-gradient(90deg,#082e66,#14579e,#3d8fd1,#8fc9ed,#f5fcff)' : 'linear-gradient(90deg,#1a386b,#29789e,#66b88c,#f7cc4d,#db381f)';
+};
+const begin = () => { clearTimeout(wacht); p.kust = $('kust').value; sim.reset(); drijvers.forEach(legDrijver); zetStralen(); melding = ''; };
+const cameraTerug = () => Object.assign(cam, CAM);
+
+const doek = $('doek'), vingers = new Map(); let spreiding = 0;
+const zoom = f => cam.zoom = Math.min(8, Math.max(.4, cam.zoom * f));
+const afstand = () => { const [a, b] = [...vingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+doek.addEventListener('pointerdown', ev => {
+  try { doek.setPointerCapture(ev.pointerId); } catch {}
+  vingers.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+  if (vingers.size === 2) spreiding = afstand();
+});
+doek.addEventListener('pointermove', ev => {
+  const q = vingers.get(ev.pointerId); if (!q) return;
+  const dx = ev.clientX - q.x, dy = ev.clientY - q.y;
+  q.x = ev.clientX; q.y = ev.clientY;
+  if (vingers.size === 2) { const s = afstand(); if (spreiding) zoom(s / spreiding); spreiding = s; }
+  else { cam.hoek -= dx * .006; cam.kantel = Math.min(1.55, Math.max(.08, cam.kantel + dy * .006)); }
+});
+for (const t of ['pointerup', 'pointercancel']) doek.addEventListener(t, ev => vingers.delete(ev.pointerId));
+doek.addEventListener('wheel', ev => { ev.preventDefault(); zoom(Math.exp(-ev.deltaY * .0015)); }, {passive: false});
+addEventListener('keydown', ev => {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (ev.code === 'Space' && !ev.target.closest('button,input,select')) { ev.preventDefault(); zetPauze(!loopt); }
+});
+for (const id in schuif) $(id).addEventListener('input', () => pas(id));
+$('kust').onchange = () => { history.replaceState(null, '', '#' + $('kust').value); begin(); };
+$('kleur').onchange = zetKleur;
+$('pauze').onclick = () => zetPauze(!loopt);
+$('opnieuw').onclick = () => { begin(); zetPauze(true); };
+$('camera').onclick = cameraTerug;
+$('standaard').onclick = () => {
+  for (const id in schuif) { $(id).value = $(id).defaultValue; pas(id); }
+  for (const id of ['stralen', 'drijvers']) $(id).checked = true;
+  $('kleur').value = '0'; $('kust').value = 'beach'; history.replaceState(null, '', location.pathname + location.search);
+  zetKleur(); begin(); cameraTerug(); zetPauze(true);
+};
+const uitLink = () => { const h = location.hash.slice(1); if (h in KUSTEN) $('kust').value = h; };
+addEventListener('hashchange', () => { uitLink(); begin(); });
+
+// ------------------------------------------------------------------ tekst in beeld
+function meting() {
+  const {nx, ny, d, gz, gb} = sim, lengte = h => 2 * Math.PI / golfgetal(sim.omega, h);
+  $('tijd').textContent = `t = ${nl(sim.t)} s` + (melding ? '. ' + melding : '');
+  $('zee').textContent = `At sea, ${p.diep} m deep: waves ${nl(lengte(p.diep))} m long at ${nl(Math.abs(p.hoek))}°`;
+  // brekerlijn: vanaf zee de eerste plek in het midden waar regelmatig golven breken
+  const m = ny >> 1, r = Math.max(1, Math.round(6 / sim.dy)); let i = 5, tekst = 'No breaking waves yet';
+  const gem = (i, f) => { let s = 0; for (let j = m - r; j <= m + r; j++) s += f(i * ny + j); return s / (2 * r + 1); };
+  while (i < nx && gem(i, k => gb[k]) < .02) i++;
+  if (i < nx) {
+    const h = gem(i, k => d[k] + gz[k]);
+    if (h > .3) tekst = `Where they break, ${nl(h, 1)} m deep: ${nl(lengte(h))} m long at ${nl(Math.abs(gem(i, sim.richting)))}°, ${nl(gem(i, sim.golfhoogte), 1)} m high`;
+  }
+  $('branding').textContent = tekst;
+  if (kleur) { const s = kleurschaal(); $('van').textContent = kleur === 1 ? `−${nl(s, 1)} m` : '0'; $('tot').textContent = kleur === 1 ? `+${nl(s, 1)} m` : `${nl(s, 1)} m/s`; }
+}
+
+// ------------------------------------------------------------------ starten
+const vinken = ['stralen', 'drijvers'], velden = [...Object.keys(schuif), 'kust', 'kleur', ...vinken];
+const start = staat => {                                      // instellingen overleven een nieuwe versie van de pagina
+  for (const id of velden) if (staat && id in staat) $(id)[vinken.includes(id) ? 'checked' : 'value'] = staat[id];
+  uitLink();
+  for (const id in schuif) pas(id);
+  zetKleur(); begin(); zetPauze(loopt);
+  let toen = 0, tegoed = 0, tekstT = -1e9;
+  requestAnimationFrame(function beeld(nu) {
+    if (loopt) tegoed += Math.min(.05, (nu - toen) / 1000) / p.dt * snelheid;
+    toen = nu;
+    for (const t0 = performance.now(); tegoed >= 1 && performance.now() - t0 < 22; tegoed--) { sim.stap(); drijf(p.dt); }
+    if (tegoed > 4) tegoed = 0;                               // te traag: niet inhalen
+    if (!Number.isFinite(sim.z[0] + sim.z[(sim.nx >> 1) * sim.ny]) ) { begin(); melding = 'The waves became unstable; restarted.'; }
+    if (nu - tekstT > 250) { tekstT = nu; meting(); }
+    teken(); profiel(nu);
+    requestAnimationFrame(beeld);
+  });
+};
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => Object.fromEntries(velden.map(id => [id, vinken.includes(id) ? $(id).checked : $(id).value])));
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+<script>/* bezoekers tellen: alleen op GitHub Pages, anoniem en zonder cookies (GoatCounter) */
+if(/\.github\.io$/.test(location.hostname)){window.goatcounter={path:location.pathname};const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';g.dataset.goatcounter='https://cvanderstoep.goatcounter.com/count';document.head.appendChild(g);}
+</script>
+</body>
+</html>

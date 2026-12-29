@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The math behind the waves</title>
-<meta name="description" content="Which formulas are behind the simulations of waves in a harbor, a floating ball and a sailboat at anchor? The formulas explained.">
+<meta name="description" content="Which formulas are behind the simulations of waves in a harbor, a floating ball, waves approaching a coast and a sailboat at anchor? The formulas explained.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -33,7 +33,7 @@ th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--lijn)
 <body>
 <main>
 <h1>The math behind the waves</h1>
-<p class="kop">The <a href="haven_golven.html">harbor</a> uses a single formula, the wave equation. The <a href="ball_in_waves_3d.html">floating ball</a> uses a more detailed model. The <a href="zeilboot.html">sailboat</a> adds wind and an anchor chain. This page explains how they work and where they stop being accurate.</p>
+<p class="kop">The <a href="haven_golven.html">harbor</a> uses a single formula, the wave equation. The <a href="ball_in_waves_3d.html">floating ball</a> uses a more detailed model. The <a href="kust_golven.html">coast</a> adds a sloping seabed and breaking waves. The <a href="zeilboot.html">sailboat</a> adds wind and an anchor chain. This page explains how they work and where they stop being accurate.</p>
 
 <h2>Waves in a harbor</h2>
 <h3>The wave equation</h3>
@@ -87,6 +87,43 @@ th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--lijn)
 <li><strong>Mooring:</strong> a soft spring that keeps the ball in place.</li>
 </ul>
 <p>As the ball moves up and down, it pushes water away or leaves room for it. That goes back into the first equation, and this is how the ball makes its own ring waves.</p>
+
+<h2 id="coast">Waves approaching a coast</h2>
+<h3>Why waves turn toward the beach</h3>
+<p>Waves travel more slowly in shallow water. When a wave comes in at an angle, one end of the crest reaches shallow water first and slows down, while the other end keeps going. So the crest turns until it is almost parallel to the beach. This is called refraction. For a straight coast it follows Snell’s law, the same law that bends light in glass:</p>
+<div class="formule"><math display="block"><mfrac><mrow><mi>sin</mi><mi>θ</mi></mrow><mrow><mi>c</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mi>sin</mi><msub><mi>θ</mi><mtext>sea</mtext></msub></mrow><mrow><msub><mi>c</mi><mtext>sea</mtext></msub></mrow></mfrac></math></div>
+<p>Here <math><mi>θ</mi></math> is the angle between the wave direction and the line straight to the beach, and <math><mi>c</mi></math> is the wave speed. The orange lines in the simulation are calculated in advance with this rule. The waves themselves do not know it: they turn because of the equations below.</p>
+<h3>Why waves grow and break</h3>
+<p>The energy of the waves also slows down. The period stays the same, so the waves get shorter and the energy is packed into less space. That makes them higher. Once a wave is roughly as high as 0.6 to 0.8 times the depth, it topples over and turns into foam.</p>
+<h3>The equations</h3>
+<p>The simulation keeps track of the water level <math><mi>ζ</mi></math>, the average velocity <math><mi mathvariant="normal" class="v">u</mi></math> and the total depth <math><mi>H</mi></math>. No water disappears:</p>
+<div class="formule"><math display="block"><mfrac><mrow><mo>∂</mo><mi>ζ</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mo>∇</mo><mo>·</mo><mrow><mo>(</mo><mi>H</mi><mi mathvariant="normal" class="v">u</mi><mo>)</mo></mrow><mo>=</mo><mn>0</mn></math></div>
+<p>And force = mass × acceleration, for a column of water from the seabed to the surface:</p>
+<div class="formule"><math display="block"><mfrac><mrow><mo>∂</mo><mi mathvariant="normal" class="v">u</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>+</mo><mrow><mo>(</mo><mi mathvariant="normal" class="v">u</mi><mo>·</mo><mo>∇</mo><mo>)</mo></mrow><mi mathvariant="normal" class="v">u</mi><mo>=</mo><mo>−</mo><mi>g</mi><mo>∇</mo><mi>ζ</mi><mo>−</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>ρ</mi><mi>H</mi></mrow></mfrac><msubsup><mo>∫</mo><mtext>bed</mtext><mtext>surface</mtext></msubsup><mo>∇</mo><mi>p</mi><mspace width=".2em"/><mi mathvariant="normal">d</mi><mi>z</mi><mo>−</mo><msub><mi>c</mi><mi>f</mi></msub><mfrac><mrow><mo form="prefix" stretchy="false">|</mo><mi mathvariant="normal" class="v">u</mi><mo form="postfix" stretchy="false">|</mo><mi mathvariant="normal" class="v">u</mi></mrow><mrow><mi>H</mi></mrow></mfrac></math></div>
+<ul>
+<li><math><mi>g</mi><mo>∇</mo><mi>ζ</mi></math>: water flows down the slope of its own surface.</li>
+<li><math><mi>p</mi></math> is the extra pressure from water moving up and down. It is zero at the surface and largest at the seabed. This makes short waves slower than long ones. It has to be solved for all cells at once in every time step.</li>
+<li>The last term is friction along the seabed.</li>
+</ul>
+<p>Without the extra pressure, wave speed would depend only on the depth. With it, the period matters too. With <math><mi>k</mi></math> = 2π divided by the wavelength and <math><mi>h</mi></math> the depth, the model gives:</p>
+<div class="formule"><math display="block"><msup><mi>c</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mi>g</mi><mi>h</mi></mrow><mrow><mn>1</mn><mo>+</mo><mfrac><mn>1</mn><mn>4</mn></mfrac><msup><mrow><mo>(</mo><mi>k</mi><mi>h</mi><mo>)</mo></mrow><mn>2</mn></msup></mrow></mfrac></math></div>
+<p>For the waves in this simulation, that is close to the exact formula with tanh.</p>
+<h3>Breaking and currents</h3>
+<ul>
+<li><strong>Breaking:</strong> where the water rises faster than 0.6 times <math><msqrt><mrow><mi>g</mi><mi>H</mi></mrow></msqrt></math>, the extra pressure is switched off. The front then becomes a moving wall of water that loses energy, just like a real breaker.</li>
+<li><strong>Current along the beach:</strong> waves that break at an angle also push the water sideways. That starts a current along the coast, which carries the floats with it.</li>
+<li><strong>Rip current:</strong> waves breaking on a sandbar push water toward the beach. It flows back to sea through the gap in the bar.</li>
+</ul>
+<p>None of these currents are programmed separately. The method is the one-layer model of Stelling and Zijlema (2003), which is also the basis of the wave model SWASH.</p>
+<h3>Check</h3>
+<p>With low waves of 0.3 meters, the angle in the simulation differs by less than half a degree from Snell’s law, and the wave height by at most about 7% from theory, down to a depth of 2 meters.</p>
+<h3>Where it stops being accurate</h3>
+<ul>
+<li>All waves are equally high and come from one direction. A real sea is irregular.</li>
+<li>The water moves as one layer. A crest that curls over and plunges cannot be shown.</li>
+<li>The sand does not move, so sandbars stay where they are.</li>
+<li>The coast repeats itself to the left and right of the picture.</li>
+</ul>
 
 <h2 id="boat">A sailboat at anchor</h2>
 <h3>Waves in shallow water</h3>
